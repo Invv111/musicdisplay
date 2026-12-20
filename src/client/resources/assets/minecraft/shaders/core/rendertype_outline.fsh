@@ -1,14 +1,18 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
-in vec4 vertexColor;
-in vec2 texCoord0;
+// Declared to match the vanilla pipeline's bindings; not sampled on purpose.
+uniform sampler2D Sampler0;
 
-out vec4 fragColor;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 1) in vec2 texCoord0;
+
+layout(location = 0) out vec4 fragColor;
 
 void main() {
     // Ignorujemy teksturę gracza, rysujemy pełny, solidny kolor sylwetki
-    // To gwarantuje, że środek postaći nie będzie pusty w entityOutlineTarget
+    // To gwarantuje, że środek postaci nie będzie pusty w entityOutlineTarget
     fragColor = vec4(ColorModulator.rgb * vertexColor.rgb, 1.0);
 }
