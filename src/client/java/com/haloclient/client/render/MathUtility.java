@@ -17,23 +17,23 @@ public final class MathUtility {
         switch (value) {
             case Double casted -> {
                 casted = Math.round(casted / increment.doubleValue()) * increment.doubleValue();
-                casted = Mth.clamp(casted, minValue.doubleValue(), maxValue.doubleValue());
+                casted = Math.clamp(casted, minValue.doubleValue(), maxValue.doubleValue());
                 return casted;
             }
             case Float casted -> {
                 casted = Math.round(casted / increment.floatValue()) * increment.floatValue();
-                casted = Mth.clamp(casted, minValue.floatValue(), maxValue.floatValue());
+                casted = Math.clamp(casted, minValue.floatValue(), maxValue.floatValue());
                 return casted;
             }
             case Long casted -> {
                 casted = Math.round((float) casted / increment.longValue()) * increment.longValue();
-                casted = Mth.clamp(casted, minValue.longValue(), maxValue.longValue());
+                casted = Math.clamp(casted, minValue.longValue(), maxValue.longValue());
                 return casted;
             }
             default -> {
                 int casted = value.intValue();
                 casted = Math.round((float) casted / increment.intValue()) * increment.intValue();
-                casted = Mth.clamp(casted, minValue.intValue(), maxValue.intValue());
+                casted = Math.clamp(casted, minValue.intValue(), maxValue.intValue());
                 return casted;
             }
         }

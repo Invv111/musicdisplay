@@ -547,8 +547,8 @@ public final class MusicDisplayOverlay {
         if (controlsAlphaProgress > 0.01f && fluidFont != null) {
             int controlAlpha = (int) (255 * drawScale * controlsAlphaProgress);
             
-            double rawMouseX = Minecraft.getInstance().mouseHandler.xpos();
-            double rawMouseY = Minecraft.getInstance().mouseHandler.ypos();
+            double rawMouseX = (Minecraft.getInstance().mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
+            double rawMouseY = (Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
             double winScale = Minecraft.getInstance().getWindow().getGuiScale();
             double currentGuiMX = rawMouseX / winScale;
             double currentGuiMY = rawMouseY / winScale;
@@ -853,8 +853,8 @@ public final class MusicDisplayOverlay {
             float settingsBtnCenterX = btnX + btnSize / 2.0f;
             float settingsBtnCenterY = settingsBtnY + btnSize / 2.0f;
             
-            double rawMouseX = Minecraft.getInstance().mouseHandler.xpos();
-            double rawMouseY = Minecraft.getInstance().mouseHandler.ypos();
+            double rawMouseX = (Minecraft.getInstance().mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
+            double rawMouseY = (Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
             double winScale = Minecraft.getInstance().getWindow().getGuiScale();
             double currentGuiMX = rawMouseX / winScale;
             double currentGuiMY = rawMouseY / winScale;
@@ -972,8 +972,8 @@ public final class MusicDisplayOverlay {
             float popupCenterX = popupX + 120.0f / 2.0f;
             float popupCenterY = popupY + 128.0f / 2.0f;
 
-            double rawMouseX = Minecraft.getInstance().mouseHandler.xpos();
-            double rawMouseY = Minecraft.getInstance().mouseHandler.ypos();
+            double rawMouseX = (Minecraft.getInstance().mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
+            double rawMouseY = (Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
             double winScale = Minecraft.getInstance().getWindow().getGuiScale();
             double currentGuiMX = rawMouseX / winScale;
             double currentGuiMY = rawMouseY / winScale;
@@ -1077,8 +1077,8 @@ public final class MusicDisplayOverlay {
             float contentW = 120.0f - 2 * pad;
             int textAlpha = (int)(255 * scale * settingsPopupScaleVal);
 
-            double rawMouseX = Minecraft.getInstance().mouseHandler.xpos();
-            double rawMouseY = Minecraft.getInstance().mouseHandler.ypos();
+            double rawMouseX = (Minecraft.getInstance().mouseHandler.getScaledXPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
+            double rawMouseY = (Minecraft.getInstance().mouseHandler.getScaledYPos(Minecraft.getInstance().getWindow()) * Minecraft.getInstance().getWindow().getGuiScale());
             double winScale = Minecraft.getInstance().getWindow().getGuiScale();
             double currentGuiMX = rawMouseX / winScale;
             double currentGuiMY = rawMouseY / winScale;
