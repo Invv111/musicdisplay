@@ -32,7 +32,8 @@ void main() {
         float sigma = blurRadius / 2.0; 
         float sigma2 = 2.0 * sigma * sigma;
         float totalWeight = 0.0;
-        float stepAmount = max(1.0, blurRadius / 12.0); 
+        // Grid of at most 13x13 taps; the Gaussian is wide enough that the linear sampler fills the gaps
+        float stepAmount = max(1.0, blurRadius / 6.0); 
 
         for (float x = -blurRadius; x <= blurRadius; x += stepAmount) {
             for (float y = -blurRadius; y <= blurRadius; y += stepAmount) {

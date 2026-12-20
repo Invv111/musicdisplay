@@ -76,6 +76,7 @@ public final class MusicDisplayOverlay {
 
     public static void setMusicSource(MusicSource value) {
         musicSource = value;
+        WindowsMediaManager.getInstance().syncWithSource(value);
     }
     private static float blurStrength = DEFAULT_BLUR;
     private static float bloomStrength = DEFAULT_BLOOM;
