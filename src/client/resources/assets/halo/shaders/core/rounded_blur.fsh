@@ -34,7 +34,8 @@ void main() {
         
         // Optymalizacja kroku - dla ogromnych wartości blura nie musimy brać KAŻDEGO piksela
         // Zachowuje fizyczny kształt kręgu bez widocznej struktury
-        float stepAmount = max(1.0, radius / 12.0); 
+        // Grid of at most 13x13 taps; the Gaussian is wide enough that the linear sampler fills the gaps
+        float stepAmount = max(1.0, radius / 6.0); 
 
         for (float x = -radius; x <= radius; x += stepAmount) {
             for (float y = -radius; y <= radius; y += stepAmount) {

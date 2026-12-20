@@ -55,6 +55,11 @@ public final class SpotifyManager {
     private String tempClientSecret;
 
     private HttpServer server;
+    private volatile String oauthState;
+    /** One client for all requests; it pools connections and threads. */
+    private static final HttpClient HTTP = HttpClient.newBuilder()
+            .connectTimeout(java.time.Duration.ofSeconds(10))
+            .build();
     private boolean serverRunning = false;
     private volatile MediaStatus currentStatus = MediaStatus.EMPTY;
     private volatile boolean polling = false;
@@ -167,8 +172,13 @@ public final class SpotifyManager {
         json.addProperty("tokenExpiresAt", tokenExpiresAt);
         json.addProperty("authorized", authorized);
 
-        try (Writer writer = new FileWriter(file, StandardCharsets.UTF_8)) {
-            GSON.toJson(json, writer);
+        // Write to a temp file first so a crash mid-write can't wipe the saved login
+        File temp = new File(file.getPath() + ".tmp");
+        try {
+            try (Writer writer = new FileWriter(temp, StandardCharsets.UTF_8)) {
+                GSON.toJson(json, writer);
+            }
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -183,7 +193,8 @@ public final class SpotifyManager {
             return;
         }
         try {
-            server = HttpServer.create(new InetSocketAddress(PORT), 0);
+            // Only reachable from this computer: the setup page takes the Client Secret
+            server = HttpServer.create(new InetSocketAddress(java.net.InetAddress.getByAddress(new byte[]{127, 0, 0, 1}), PORT), 0);
             server.createContext("/setup", exchange -> {
                 String html = getSetupHtml();
                 byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
@@ -216,10 +227,12 @@ public final class SpotifyManager {
 
                 tempClientId = cid.trim();
                 tempClientSecret = csec.trim();
+                oauthState = java.util.UUID.randomUUID().toString();
 
                 String authUrl = "https://accounts.spotify.com/authorize" +
                         "?client_id=" + URLEncoder.encode(tempClientId, StandardCharsets.UTF_8) +
                         "&response_type=code" +
+                        "&state=" + URLEncoder.encode(oauthState, StandardCharsets.UTF_8) +
                         "&redirect_uri=" + URLEncoder.encode(REDIRECT_URI, StandardCharsets.UTF_8) +
                         "&scope=" + URLEncoder.encode("user-read-currently-playing user-read-playback-state user-modify-playback-state user-library-modify user-library-read playlist-read-private playlist-read-collaborative", StandardCharsets.UTF_8);
 
@@ -251,6 +264,18 @@ public final class SpotifyManager {
                     }
                     return;
                 }
+
+                String state = query.get("state");
+                if (oauthState == null || !oauthState.equals(state)) {
+                    byte[] bytes = getErrorHtml("This sign-in link is not from the current setup. Please restart the setup in Minecraft.").getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
+                    exchange.sendResponseHeaders(400, bytes.length);
+                    try (OutputStream os = exchange.getResponseBody()) {
+                        os.write(bytes);
+                    }
+                    return;
+                }
+                oauthState = null;
 
                 if (tempClientId == null || tempClientSecret == null) {
                     byte[] bytes = getErrorHtml("Session expired. Please restart the setup in Minecraft.").getBytes(StandardCharsets.UTF_8);
@@ -311,12 +336,12 @@ public final class SpotifyManager {
 
     private boolean exchangeCodeForTokens(String code, String clientId, String clientSecret) {
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             String requestBody = "grant_type=authorization_code" +
-                    "&code=" + code +
+                    "&code=" + URLEncoder.encode(code, StandardCharsets.UTF_8) +
                     "&redirect_uri=" + URLEncoder.encode(REDIRECT_URI, StandardCharsets.UTF_8) +
-                    "&client_id=" + clientId +
-                    "&client_secret=" + clientSecret;
+                    "&client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8) +
+                    "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://accounts.spotify.com/api/token"))
@@ -351,11 +376,11 @@ public final class SpotifyManager {
             return;
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             String requestBody = "grant_type=refresh_token" +
-                    "&refresh_token=" + refreshToken +
-                    "&client_id=" + clientId +
-                    "&client_secret=" + clientSecret;
+                    "&refresh_token=" + URLEncoder.encode(refreshToken, StandardCharsets.UTF_8) +
+                    "&client_id=" + URLEncoder.encode(clientId, StandardCharsets.UTF_8) +
+                    "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8);
 
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://accounts.spotify.com/api/token"))
@@ -403,6 +428,9 @@ public final class SpotifyManager {
     }
 
     private void poll() {
+        if (MusicDisplayOverlay.getMusicSource() == MusicDisplayOverlay.MusicSource.WINDOWS) {
+            return; // Windows media comes from the bridge, not from Spotify
+        }
         if (authorized && !clientId.isBlank() && !clientSecret.isBlank()) {
             pollWebAPI();
         } else {
@@ -416,7 +444,7 @@ public final class SpotifyManager {
         }
 
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player"))
                     .header("Authorization", "Bearer " + accessToken)
@@ -657,7 +685,7 @@ public final class SpotifyManager {
             return artFile.getAbsolutePath();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder().uri(URI.create(url)).build();
             File tempFile = new File(Minecraft.getInstance().gameDirectory, "config/spotify-art-temp-" + hash + ".png");
             if (tempFile.exists()) {
@@ -1057,7 +1085,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             String jsonBody = "{\"uris\":[\"spotify:track:" + trackId + "\"]}";
             HttpRequest request = HttpRequest.newBuilder()
                      .uri(URI.create("https://api.spotify.com/v1/me/player/play"))
@@ -1078,7 +1106,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             String jsonBody = "{\"context_uri\":\"spotify:playlist:" + playlistId + "\"}";
             HttpRequest request = HttpRequest.newBuilder()
                      .uri(URI.create("https://api.spotify.com/v1/me/player/play"))
@@ -1099,7 +1127,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                      .uri(URI.create("https://api.spotify.com/v1/me/library?uris=" + toTrackUris(trackId)))
                      .header("Authorization", "Bearer " + accessToken);
@@ -1148,7 +1176,7 @@ public final class SpotifyManager {
                     refreshToken();
                 }
                 try {
-                    HttpClient client = HttpClient.newHttpClient();
+                    HttpClient client = HTTP;
                     HttpRequest request = HttpRequest.newBuilder()
                             .uri(URI.create("https://api.spotify.com/v1/me/player/volume?volume_percent=" + volToSend))
                             .header("Authorization", "Bearer " + accessToken)
@@ -1174,7 +1202,7 @@ public final class SpotifyManager {
         try {
             boolean play = currentStatus == MediaStatus.EMPTY || !currentStatus.isPlaying();
             String endpoint = play ? "play" : "pause";
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player/" + endpoint))
                     .header("Authorization", "Bearer " + accessToken)
@@ -1206,7 +1234,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player/next"))
                     .header("Authorization", "Bearer " + accessToken)
@@ -1229,7 +1257,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player/previous"))
                     .header("Authorization", "Bearer " + accessToken)
@@ -1251,7 +1279,7 @@ public final class SpotifyManager {
             refreshToken();
         }
         try {
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player/shuffle?state=" + state))
                     .header("Authorization", "Bearer " + accessToken)
@@ -1311,7 +1339,7 @@ public final class SpotifyManager {
             } else {
                 nextState = "off";
             }
-            HttpClient client = HttpClient.newHttpClient();
+            HttpClient client = HTTP;
             HttpRequest request = HttpRequest.newBuilder()
                     .uri(URI.create("https://api.spotify.com/v1/me/player/repeat?state=" + nextState))
                     .header("Authorization", "Bearer " + accessToken)

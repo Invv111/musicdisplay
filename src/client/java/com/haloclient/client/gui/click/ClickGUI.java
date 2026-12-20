@@ -32,6 +32,12 @@ import java.awt.Color;
 import java.util.Map;
 
 public class ClickGUI extends Screen {
+    /** Shown in the header; read from fabric.mod.json so it never goes stale. */
+    private static final String MOD_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getModContainer("musicdisplay")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .orElse("");
+
 
     private static final float WIDTH = 230.0f;
     private static final float HEIGHT = 140.0f;
@@ -316,7 +322,7 @@ public class ClickGUI extends Screen {
         if (headerFontM != null) {
             graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
                     headerFontM,
-                    "Music Display v2.6.1",
+                    "Music Display v" + MOD_VERSION,
                     new Matrix3x2f(pose),
                     x + 25.0f,
                     y + 14.5f - headerFontM.getHeight(10.0f) / 2.0f,
