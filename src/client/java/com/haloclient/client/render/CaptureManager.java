@@ -1,9 +1,9 @@
 package com.haloclient.client.render;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.GpuFormat;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
 
@@ -32,10 +32,10 @@ public class CaptureManager {
             captureTexture = RenderSystem.getDevice().createTexture("Halo Blur Buffer", 15, screenTex.getFormat(), w, h, 1, 1);
             captureView = RenderSystem.getDevice().createTextureView(captureTexture);
             textureSetup = TextureSetup.singleTexture(captureView, RenderSystem.getDevice().createSampler(
-                com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-                com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-                com.mojang.blaze3d.textures.FilterMode.LINEAR,
-                com.mojang.blaze3d.textures.FilterMode.LINEAR,
+                com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE,
+                com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE,
+                com.mojang.renderpearl.api.textures.FilterMode.LINEAR,
+                com.mojang.renderpearl.api.textures.FilterMode.LINEAR,
                 1, java.util.OptionalDouble.empty()
             ));
         }

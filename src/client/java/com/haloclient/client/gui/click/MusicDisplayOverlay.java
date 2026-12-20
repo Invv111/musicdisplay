@@ -91,7 +91,6 @@ public final class MusicDisplayOverlay {
     private static float dragOffsetY = 0.0f;
 
     private static ImageManager.CachedImage spotifyLogoImage;
-    private static NVGImageRenderer settingsIcon;
     private static final java.util.Map<String, ImageManager.CachedImage> artCache = new java.util.HashMap<>();
     private static final java.util.Map<String, Long> artLastModified = new java.util.HashMap<>();
     private static String lastTrackId = "";
@@ -1262,19 +1261,6 @@ public final class MusicDisplayOverlay {
                 e.printStackTrace();
             }
         }
-
-        if (settingsIcon == null) {
-            try {
-                Identifier id = Identifier.fromNamespaceAndPath("halo", "icons8-settings-20.png");
-                settingsIcon = new NVGImageRenderer(
-                        Minecraft.getInstance().getResourceManager().open(id)
-                );
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-
 
         // Load MSDF fonts for crisp text rendering
         if (msdfTitleFont == null) {

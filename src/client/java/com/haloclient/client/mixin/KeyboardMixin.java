@@ -6,7 +6,7 @@ import com.haloclient.client.module.Module;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -31,7 +31,7 @@ public class KeyboardMixin {
             }
         }
 
-        if (action != GLFW.GLFW_PRESS) return;
+        if (action != InputConstants.PRESS) return;
         if (mc.gui.screen() != null) return;
 
         HaloClient.INSTANCE.getModuleManager().getModules().forEach(module -> {

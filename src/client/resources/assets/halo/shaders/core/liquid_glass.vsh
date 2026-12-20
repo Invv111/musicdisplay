@@ -1,29 +1,22 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-layout(std140) uniform DynamicTransforms {
-    mat4 ModelViewMat;
-    vec4 ColorModulator;
-    vec3 ModelOffset;
-    mat4 TextureMat;
-};
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
 
-layout(std140) uniform Projection {
-    mat4 ProjMat;
-};
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+layout(location = 3) in vec4 CustomData;
+layout(location = 4) in vec4 Color2;
+layout(location = 5) in vec4 ShadowProps;
 
-in vec3 Position;
-in vec4 Color;
-in vec2 UV0;
-in vec4 CustomData;
-in vec4 Color2;
-in vec4 ShadowProps;
-
-out vec2 FragCoord;
-out vec2 TexCoord;
-out vec4 FragColor;
-out vec4 vCustomData;
-out vec4 vColor2;
-out vec4 vShadowProps;
+layout(location = 0) out vec2 FragCoord;
+layout(location = 1) out vec2 TexCoord;
+layout(location = 2) out vec4 FragColor;
+layout(location = 3) out vec4 vCustomData;
+layout(location = 4) out vec4 vColor2;
+layout(location = 5) out vec4 vShadowProps;
 
 void main() {
     gl_Position = ProjMat * ModelViewMat * vec4(Position + ModelOffset, 1.0);

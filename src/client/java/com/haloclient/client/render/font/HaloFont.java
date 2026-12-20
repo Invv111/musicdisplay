@@ -3,10 +3,10 @@ package com.haloclient.client.render.font;
 import com.haloclient.client.render.HaloVertexConsumer;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.GpuSampler;
-import com.mojang.blaze3d.GpuFormat;
+import com.mojang.renderpearl.api.textures.GpuTexture;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
@@ -24,7 +24,6 @@ import java.nio.ByteBuffer;
 import java.util.HashMap;
 import java.util.Map;
 
-import static org.lwjgl.opengl.GL11.*;
 import static org.lwjgl.stb.STBTruetype.*;
 
 public class HaloFont {
@@ -69,10 +68,10 @@ public class HaloFont {
         encoder.writeToTexture(texture, bitmap, 0, 0, 0, 0, width, height);
 
         GpuSampler sampler = RenderSystem.getDevice().createSampler(
-            com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-            com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-            com.mojang.blaze3d.textures.FilterMode.LINEAR,
-            com.mojang.blaze3d.textures.FilterMode.LINEAR,
+            com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE,
+            com.mojang.renderpearl.api.textures.AddressMode.CLAMP_TO_EDGE,
+            com.mojang.renderpearl.api.textures.FilterMode.LINEAR,
+            com.mojang.renderpearl.api.textures.FilterMode.LINEAR,
             1, java.util.OptionalDouble.empty()
         );
 

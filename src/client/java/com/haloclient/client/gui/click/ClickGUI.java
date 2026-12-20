@@ -5,10 +5,6 @@ import com.haloclient.client.config.ConfigManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
 import com.haloclient.client.render.CaptureManager;
 import com.haloclient.client.render.HaloRenderPipelines;
-import com.haloclient.client.render.FontRepository;
-import com.haloclient.client.render.NVGRenderer;
-import com.haloclient.client.render.NVGTextRenderer;
-import com.haloclient.client.render.NVGImageRenderer;
 import com.haloclient.client.render.animation.Animation;
 import com.haloclient.client.render.animation.Easing;
 import com.haloclient.client.render.renderstates.RoundedRectangleRenderState;
@@ -20,7 +16,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
-import org.lwjgl.glfw.GLFW;
+import com.haloclient.client.util.Keys;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.sdl.SDLScancode;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import com.haloclient.client.render.ImageManager;
@@ -53,12 +51,6 @@ public class ClickGUI extends Screen {
     private static final String HOME_ICON = "\uE88A";
     private static final String SETTINGS_ICON = "\uE8B8";
 
-    private static NVGTextRenderer headerFont;
-    private static NVGTextRenderer checkboxFont;
-    private static NVGTextRenderer mediumFont;
-    private static NVGTextRenderer iconFont;
-    private static NVGTextRenderer fluidFont;
-    private static NVGImageRenderer spotifyLogo;
     private static ImageManager.CachedImage spotifyLogoImage;
 
     private boolean dragging;
@@ -130,7 +122,6 @@ public class ClickGUI extends Screen {
     }
     private final Animation filterIndicatorX = new Animation(Easing.EASE_OUT_CUBIC, 200);
     private final Animation filterIndicatorWidth = new Animation(Easing.EASE_OUT_CUBIC, 200);
-    private final Map<String, NVGImageRenderer> searchArtRenderers = new java.util.HashMap<>();
     private final Animation scaleAnimation = new Animation(Easing.EASE_OUT_CUBIC, 250);
     private final Animation popupScaleAnimation = new Animation(Easing.EASE_OUT_CUBIC, 200);
     public final Animation comboboxAnimation = new Animation(Easing.EASE_OUT_CUBIC, 150);
@@ -170,7 +161,6 @@ public class ClickGUI extends Screen {
         searchSelStart = -1;
         searchSelEnd = -1;
         searchResults.clear();
-        searchArtRenderers.clear();
         searchLoading = false;
         searchMessage = null;
         resetSearchPaging();
@@ -218,7 +208,10 @@ public class ClickGUI extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float delta = graphics.partialTicks();
         if (dragging) {
             panelX = mouseX - dragOffsetX;
             panelY = mouseY - dragOffsetY;
@@ -234,7 +227,7 @@ public class ClickGUI extends Screen {
         float scale = scaleAnimation.getValue();
         if (scale <= 0.001f) {
             if (closing) {
-                super.extractRenderState(graphics, mouseX, mouseY, delta);
+                super.extractRenderState(graphics);
                 return;
             }
             scale = 0.001f;
@@ -1063,7 +1056,7 @@ public class ClickGUI extends Screen {
             }
         }
         loadAssets();
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.extractRenderState(graphics);
     }
 
     @Override
@@ -1329,13 +1322,14 @@ public class ClickGUI extends Screen {
                     resetCursorBlink();
                     clearHexSelection();
                     // Position cursor based on click
+                    var checkboxFont = MsdfFontManager.getFont("productsans-semibold", 6.0f);
                     if (checkboxFont != null) {
-                        float hashW = checkboxFont.getStringWidth("#", 6.0f);
+                        float hashW = checkboxFont.getWidth("#", 6.0f);
                         float clickRelX = (float)mouseX - hexX - 4.0f - hashW;
                         if (clickRelX <= 0) {
                             hexCursor = 0;
                         } else {
-                            float textW = checkboxFont.getStringWidth(hexInputText, 6.0f);
+                            float textW = checkboxFont.getWidth(hexInputText, 6.0f);
                             if (textW > 0) {
                                 hexCursor = Math.round(clickRelX / textW * hexInputText.length());
                                 hexCursor = Math.max(0, Math.min(hexCursor, hexInputText.length()));
@@ -1601,7 +1595,7 @@ public class ClickGUI extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void extractBackground(GuiGraphicsExtractor graphics) {
     }
 
     @Override
@@ -1712,10 +1706,10 @@ public class ClickGUI extends Screen {
     // === Keyboard event handling ===
 
     public boolean onKeyEvent(int keyCode, int action, long window) {
-        if (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_REPEAT) return false;
+        if (action != InputConstants.PRESS && action != InputConstants.REPEAT) return false;
 
         // Handle Escape to close popup or deactivate hex/search input
-        if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+        if (keyCode == SDLScancode.SDL_SCANCODE_ESCAPE) {
             if (searchInputActive) {
                 searchInputActive = false;
                 return true;
@@ -1732,17 +1726,17 @@ public class ClickGUI extends Screen {
         }
 
         if (searchInputActive) {
-            boolean ctrl = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                        || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
-            boolean shift = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
-                         || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+            boolean ctrl = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LCTRL)
+                        || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RCTRL);
+            boolean shift = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LSHIFT)
+                         || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RSHIFT);
 
             if (ctrl) {
                 switch (keyCode) {
-                    case GLFW.GLFW_KEY_A -> { searchSelStart = 0; searchSelEnd = searchInputText.length(); searchCursor = searchSelEnd; }
-                    case GLFW.GLFW_KEY_C -> copySearchToClipboard(window);
-                    case GLFW.GLFW_KEY_V -> pasteSearchFromClipboard(window);
-                    case GLFW.GLFW_KEY_X -> { copySearchToClipboard(window); deleteSearchSelection(); triggerSearch(searchInputText); }
+                    case SDLScancode.SDL_SCANCODE_A -> { searchSelStart = 0; searchSelEnd = searchInputText.length(); searchCursor = searchSelEnd; }
+                    case SDLScancode.SDL_SCANCODE_C -> copySearchToClipboard(window);
+                    case SDLScancode.SDL_SCANCODE_V -> pasteSearchFromClipboard(window);
+                    case SDLScancode.SDL_SCANCODE_X -> { copySearchToClipboard(window); deleteSearchSelection(); triggerSearch(searchInputText); }
                 }
                 searchLastBlinkTime = System.currentTimeMillis();
                 searchCursorVisible = true;
@@ -1762,7 +1756,7 @@ public class ClickGUI extends Screen {
             }
 
             switch (keyCode) {
-                case GLFW.GLFW_KEY_BACKSPACE -> {
+                case SDLScancode.SDL_SCANCODE_BACKSPACE -> {
                     if (hasSearchSelection()) {
                         deleteSearchSelection();
                     } else if (searchCursor > 0) {
@@ -1773,7 +1767,7 @@ public class ClickGUI extends Screen {
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_DELETE -> {
+                case SDLScancode.SDL_SCANCODE_DELETE -> {
                     if (hasSearchSelection()) {
                         deleteSearchSelection();
                     } else if (searchCursor < searchInputText.length()) {
@@ -1783,7 +1777,7 @@ public class ClickGUI extends Screen {
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_LEFT -> {
+                case SDLScancode.SDL_SCANCODE_LEFT -> {
                     if (shift) {
                         if (searchSelStart < 0) { searchSelStart = searchCursor; searchSelEnd = searchCursor; }
                         if (searchCursor > 0) { searchCursor--; searchSelEnd = searchCursor; }
@@ -1794,7 +1788,7 @@ public class ClickGUI extends Screen {
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_RIGHT -> {
+                case SDLScancode.SDL_SCANCODE_RIGHT -> {
                     if (shift) {
                         if (searchSelStart < 0) { searchSelStart = searchCursor; searchSelEnd = searchCursor; }
                         if (searchCursor < searchInputText.length()) { searchCursor++; searchSelEnd = searchCursor; }
@@ -1805,21 +1799,21 @@ public class ClickGUI extends Screen {
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_HOME -> {
+                case SDLScancode.SDL_SCANCODE_HOME -> {
                     searchCursor = 0;
                     if (!shift) clearSearchSelection();
                     else { if (searchSelStart < 0) { searchSelStart = searchCursor; } searchSelEnd = 0; }
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_END -> {
+                case SDLScancode.SDL_SCANCODE_END -> {
                     searchCursor = searchInputText.length();
                     if (!shift) clearSearchSelection();
                     else { if (searchSelStart < 0) { searchSelStart = searchCursor; } searchSelEnd = searchInputText.length(); }
                     searchLastBlinkTime = System.currentTimeMillis();
                     searchCursorVisible = true;
                 }
-                case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+                case SDLScancode.SDL_SCANCODE_RETURN, SDLScancode.SDL_SCANCODE_KP_ENTER -> {
                     searchInputActive = false;
                 }
             }
@@ -1828,17 +1822,17 @@ public class ClickGUI extends Screen {
 
         if (!hexInputActive) return false;
 
-        boolean ctrl = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_CONTROL) == GLFW.GLFW_PRESS
-                    || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_CONTROL) == GLFW.GLFW_PRESS;
-        boolean shift = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
-                     || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        boolean ctrl = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LCTRL)
+                    || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RCTRL);
+        boolean shift = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LSHIFT)
+                     || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RSHIFT);
 
         if (ctrl) {
             switch (keyCode) {
-                case GLFW.GLFW_KEY_A -> { hexSelStart = 0; hexSelEnd = hexInputText.length(); hexCursor = hexSelEnd; }
-                case GLFW.GLFW_KEY_C -> copyHexToClipboard(window);
-                case GLFW.GLFW_KEY_V -> pasteHexFromClipboard(window);
-                case GLFW.GLFW_KEY_X -> { copyHexToClipboard(window); deleteHexSelection(); applyHexInput(); }
+                case SDLScancode.SDL_SCANCODE_A -> { hexSelStart = 0; hexSelEnd = hexInputText.length(); hexCursor = hexSelEnd; }
+                case SDLScancode.SDL_SCANCODE_C -> copyHexToClipboard(window);
+                case SDLScancode.SDL_SCANCODE_V -> pasteHexFromClipboard(window);
+                case SDLScancode.SDL_SCANCODE_X -> { copyHexToClipboard(window); deleteHexSelection(); applyHexInput(); }
             }
             resetCursorBlink();
             return true;
@@ -1859,7 +1853,7 @@ public class ClickGUI extends Screen {
 
         // Control keys
         switch (keyCode) {
-            case GLFW.GLFW_KEY_BACKSPACE -> {
+            case SDLScancode.SDL_SCANCODE_BACKSPACE -> {
                 if (hasHexSelection()) {
                     deleteHexSelection();
                 } else if (hexCursor > 0) {
@@ -1869,7 +1863,7 @@ public class ClickGUI extends Screen {
                 applyHexInput();
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_DELETE -> {
+            case SDLScancode.SDL_SCANCODE_DELETE -> {
                 if (hasHexSelection()) {
                     deleteHexSelection();
                 } else if (hexCursor < hexInputText.length()) {
@@ -1878,7 +1872,7 @@ public class ClickGUI extends Screen {
                 applyHexInput();
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_LEFT -> {
+            case SDLScancode.SDL_SCANCODE_LEFT -> {
                 if (shift) {
                     if (hexSelStart < 0) { hexSelStart = hexCursor; hexSelEnd = hexCursor; }
                     if (hexCursor > 0) { hexCursor--; hexSelEnd = hexCursor; }
@@ -1888,7 +1882,7 @@ public class ClickGUI extends Screen {
                 }
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_RIGHT -> {
+            case SDLScancode.SDL_SCANCODE_RIGHT -> {
                 if (shift) {
                     if (hexSelStart < 0) { hexSelStart = hexCursor; hexSelEnd = hexCursor; }
                     if (hexCursor < hexInputText.length()) { hexCursor++; hexSelEnd = hexCursor; }
@@ -1898,19 +1892,19 @@ public class ClickGUI extends Screen {
                 }
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_HOME -> {
+            case SDLScancode.SDL_SCANCODE_HOME -> {
                 hexCursor = 0;
                 if (!shift) clearHexSelection();
                 else { if (hexSelStart < 0) { hexSelStart = hexCursor; } hexSelEnd = 0; }
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_END -> {
+            case SDLScancode.SDL_SCANCODE_END -> {
                 hexCursor = hexInputText.length();
                 if (!shift) clearHexSelection();
                 else { if (hexSelStart < 0) { hexSelStart = hexCursor; } hexSelEnd = hexInputText.length(); }
                 resetCursorBlink();
             }
-            case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
+            case SDLScancode.SDL_SCANCODE_RETURN, SDLScancode.SDL_SCANCODE_KP_ENTER -> {
                 hexInputActive = false;
                 applyHexInput();
             }
@@ -1922,11 +1916,12 @@ public class ClickGUI extends Screen {
     // === Hex input helper methods ===
 
     private static char keyToHexChar(int keyCode) {
-        if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
-            return (char)('0' + (keyCode - GLFW.GLFW_KEY_0));
+        int digit = Keys.digit(keyCode);
+        if (digit >= 0) {
+            return (char)('0' + digit);
         }
-        if (keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_F) {
-            return (char)('A' + (keyCode - GLFW.GLFW_KEY_A));
+        if (keyCode >= SDLScancode.SDL_SCANCODE_A && keyCode <= SDLScancode.SDL_SCANCODE_F) {
+            return (char)('A' + (keyCode - SDLScancode.SDL_SCANCODE_A));
         }
         return 0;
     }
@@ -2085,63 +2080,12 @@ public class ClickGUI extends Screen {
     }
 
     private static void loadAssets() {
-        if (spotifyLogo == null) {
-            try {
-                Identifier id = Identifier.fromNamespaceAndPath("halo", "spotify-white-icon.png");
-                spotifyLogo = new NVGImageRenderer(
-                        Minecraft.getInstance().getResourceManager().open(id)
-                );
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load spotifyLogo: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
         if (spotifyLogoImage == null) {
             try {
                 Identifier id = Identifier.fromNamespaceAndPath("halo", "spotify-white-icon.png");
                 spotifyLogoImage = ImageManager.fromIdentifier(id);
             } catch (Exception e) {
                 System.err.println("[ClickGUI] Failed to load spotifyLogoImage: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (headerFont == null) {
-            try {
-                headerFont = FontRepository.getFont("productsans-bold");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load headerFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (checkboxFont == null) {
-            try {
-                checkboxFont = FontRepository.getFont("productsans-semibold");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load checkboxFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (mediumFont == null) {
-            try {
-                mediumFont = FontRepository.getFont("productsans-medium");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load mediumFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (iconFont == null) {
-            try {
-                iconFont = FontRepository.getFont("materialicons-regular");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load iconFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (fluidFont == null) {
-            try {
-                fluidFont = FontRepository.getFont("Fluid-Regular");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load fluidFont: " + e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -2165,7 +2109,6 @@ public class ClickGUI extends Screen {
     private void triggerSearch(String query) {
         if (query.isEmpty()) {
             searchResults.clear();
-            searchArtRenderers.clear();
             searchLoading = false;
             searchMessage = null;
             resetSearchPaging();
@@ -2250,50 +2193,39 @@ public class ClickGUI extends Screen {
     }
 
     private static char keyToChar(int keyCode, long window) {
-        boolean shift = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
-                     || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
+        boolean shift = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LSHIFT)
+                     || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RSHIFT);
         
-        if (keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_Z) {
-            char base = (char) ('a' + (keyCode - GLFW.GLFW_KEY_A));
+        if (keyCode >= SDLScancode.SDL_SCANCODE_A && keyCode <= SDLScancode.SDL_SCANCODE_Z) {
+            char base = (char) ('a' + (keyCode - SDLScancode.SDL_SCANCODE_A));
             return shift ? Character.toUpperCase(base) : base;
         }
-        if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
-            if (shift) {
-                switch (keyCode) {
-                    case GLFW.GLFW_KEY_1: return '!';
-                    case GLFW.GLFW_KEY_2: return '@';
-                    case GLFW.GLFW_KEY_3: return '#';
-                    case GLFW.GLFW_KEY_4: return '$';
-                    case GLFW.GLFW_KEY_5: return '%';
-                    case GLFW.GLFW_KEY_6: return '^';
-                    case GLFW.GLFW_KEY_7: return '&';
-                    case GLFW.GLFW_KEY_8: return '*';
-                    case GLFW.GLFW_KEY_9: return '(';
-                    case GLFW.GLFW_KEY_0: return ')';
-                }
-            }
-            return (char) ('0' + (keyCode - GLFW.GLFW_KEY_0));
+        int digit = Keys.topRowDigit(keyCode);
+        if (digit >= 0) {
+            if (shift) return ")!@#$%^&*(".charAt(digit);
+            return (char) ('0' + digit);
         }
-        if (keyCode == GLFW.GLFW_KEY_SPACE) return ' ';
-        if (keyCode == GLFW.GLFW_KEY_MINUS) return shift ? '_' : '-';
-        if (keyCode == GLFW.GLFW_KEY_EQUAL) return shift ? '+' : '=';
-        if (keyCode == GLFW.GLFW_KEY_LEFT_BRACKET) return shift ? '{' : '[';
-        if (keyCode == GLFW.GLFW_KEY_RIGHT_BRACKET) return shift ? '}' : ']';
-        if (keyCode == GLFW.GLFW_KEY_SEMICOLON) return shift ? ':' : ';';
-        if (keyCode == GLFW.GLFW_KEY_APOSTROPHE) return shift ? '"' : '\'';
-        if (keyCode == GLFW.GLFW_KEY_COMMA) return shift ? '<' : ',';
-        if (keyCode == GLFW.GLFW_KEY_PERIOD) return shift ? '>' : '.';
-        if (keyCode == GLFW.GLFW_KEY_SLASH) return shift ? '?' : '/';
-        if (keyCode == GLFW.GLFW_KEY_BACKSLASH) return shift ? '|' : '\\';
+        if (keyCode == SDLScancode.SDL_SCANCODE_SPACE) return ' ';
+        if (keyCode == SDLScancode.SDL_SCANCODE_MINUS) return shift ? '_' : '-';
+        if (keyCode == SDLScancode.SDL_SCANCODE_EQUALS) return shift ? '+' : '=';
+        if (keyCode == SDLScancode.SDL_SCANCODE_LEFTBRACKET) return shift ? '{' : '[';
+        if (keyCode == SDLScancode.SDL_SCANCODE_RIGHTBRACKET) return shift ? '}' : ']';
+        if (keyCode == SDLScancode.SDL_SCANCODE_SEMICOLON) return shift ? ':' : ';';
+        if (keyCode == SDLScancode.SDL_SCANCODE_APOSTROPHE) return shift ? '"' : '\'';
+        if (keyCode == SDLScancode.SDL_SCANCODE_COMMA) return shift ? '<' : ',';
+        if (keyCode == SDLScancode.SDL_SCANCODE_PERIOD) return shift ? '>' : '.';
+        if (keyCode == SDLScancode.SDL_SCANCODE_SLASH) return shift ? '?' : '/';
+        if (keyCode == SDLScancode.SDL_SCANCODE_BACKSLASH) return shift ? '|' : '\\';
         
-        if (keyCode >= GLFW.GLFW_KEY_KP_0 && keyCode <= GLFW.GLFW_KEY_KP_9) {
-            return (char) ('0' + (keyCode - GLFW.GLFW_KEY_KP_0));
+        int kpDigit = Keys.keypadDigit(keyCode);
+        if (kpDigit >= 0) {
+            return (char) ('0' + kpDigit);
         }
-        if (keyCode == GLFW.GLFW_KEY_KP_DECIMAL) return '.';
-        if (keyCode == GLFW.GLFW_KEY_KP_DIVIDE) return '/';
-        if (keyCode == GLFW.GLFW_KEY_KP_MULTIPLY) return '*';
-        if (keyCode == GLFW.GLFW_KEY_KP_SUBTRACT) return '-';
-        if (keyCode == GLFW.GLFW_KEY_KP_ADD) return '+';
+        if (keyCode == SDLScancode.SDL_SCANCODE_KP_PERIOD) return '.';
+        if (keyCode == SDLScancode.SDL_SCANCODE_KP_DIVIDE) return '/';
+        if (keyCode == SDLScancode.SDL_SCANCODE_KP_MULTIPLY) return '*';
+        if (keyCode == SDLScancode.SDL_SCANCODE_KP_MINUS) return '-';
+        if (keyCode == SDLScancode.SDL_SCANCODE_KP_PLUS) return '+';
 
         return 0;
     }

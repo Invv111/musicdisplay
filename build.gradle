@@ -49,16 +49,6 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-windows"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-windows"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos-arm64"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos-arm64"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-linux"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-linux"
 	shadow "com.github.LabyStudio:java-spotify-api:+"
 	include "com.github.LabyStudio:java-spotify-api:+"
 }

@@ -2,7 +2,7 @@ package com.haloclient.client.render.font;
 
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 @Environment(EnvType.CLIENT)
 public record HaloFontRenderState(
-    RenderPipeline pipeline,
+    GuiPipeline pipeline,
     TextureSetup textureSetup,
     HaloFont font,
     MsdfFont msdfFont,
@@ -69,7 +69,7 @@ public record HaloFontRenderState(
         return scissorArea != null ? scissorArea.intersection(bounds) : bounds;
     }
 
-    @Override public RenderPipeline pipeline() { return pipeline; }
+    @Override public GuiPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
     @Override public Matrix3x2fc pose() { return pose; }
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }

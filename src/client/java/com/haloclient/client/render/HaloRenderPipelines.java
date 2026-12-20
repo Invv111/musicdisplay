@@ -1,16 +1,15 @@
 package com.haloclient.client.render;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import net.minecraft.client.renderer.BindGroupLayouts;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.pipeline.RenderPipelines;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.resources.Identifier;
 
 public class HaloRenderPipelines {
@@ -29,7 +28,8 @@ public class HaloRenderPipelines {
             .build();
 
     private static final RenderPipeline.Snippet BASE_SNIPPET = RenderPipeline.builder(RenderPipelines.GLOBALS_SNIPPET)
-            .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.PROJECTION)
+            .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
             .withVertexBinding(0, ROUNDED_RECT_FORMAT)
@@ -40,7 +40,7 @@ public class HaloRenderPipelines {
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0)
             .buildSnippet();
 
-    public static final RenderPipeline ROUNDED_RECT = RenderPipelines.register(
+    public static final GuiPipeline ROUNDED_RECT = GuiPipeline.of(() ->
             RenderPipeline.builder(BASE_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/rounded_rect"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/rounded_rect"))
@@ -48,7 +48,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline ROUNDED_RECT_OUTLINE = RenderPipelines.register(
+    public static final GuiPipeline ROUNDED_RECT_OUTLINE = GuiPipeline.of(() ->
             RenderPipeline.builder(BASE_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/rounded_rect_outline"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/rounded_rect"))
@@ -56,7 +56,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline ROUNDED_BLUR = RenderPipelines.register(
+    public static final GuiPipeline ROUNDED_BLUR = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/rounded_blur"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/rounded_blur"))
@@ -64,7 +64,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline ROUNDED_BLUR_OUTLINE = RenderPipelines.register(
+    public static final GuiPipeline ROUNDED_BLUR_OUTLINE = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/rounded_blur_outline"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/rounded_blur"))
@@ -72,7 +72,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline LIQUID_GLASS = RenderPipelines.register(
+    public static final GuiPipeline LIQUID_GLASS = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/liquid_glass"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/liquid_glass"))
@@ -80,7 +80,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline FONT = RenderPipelines.register(
+    public static final GuiPipeline FONT = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/font"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/font"))
@@ -88,7 +88,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline MSDF_FONT = RenderPipelines.register(
+    public static final GuiPipeline MSDF_FONT = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/msdf_font"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/msdf_font"))
@@ -97,16 +97,15 @@ public class HaloRenderPipelines {
     );
 
 
-    public static final RenderPipeline TEXTURE_BLUR = RenderPipelines.register(
+    public static final GuiPipeline TEXTURE_BLUR = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/texture_blur"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/texture_blur"))
                     .withFragmentShader(Identifier.fromNamespaceAndPath("halo", "core/texture_blur"))
-                    .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
                     .build()
     );
 
-    public static final RenderPipeline IMAGE = RenderPipelines.register(
+    public static final GuiPipeline IMAGE = GuiPipeline.of(() ->
             RenderPipeline.builder(SAMPLED_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/image"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/image"))
@@ -114,7 +113,7 @@ public class HaloRenderPipelines {
                     .build()
     );
 
-    public static final RenderPipeline SPINNER = RenderPipelines.register(
+    public static final GuiPipeline SPINNER = GuiPipeline.of(() ->
             RenderPipeline.builder(BASE_SNIPPET)
                     .withLocation(Identifier.fromNamespaceAndPath("halo", "pipeline/spinner"))
                     .withVertexShader(Identifier.fromNamespaceAndPath("halo", "core/rounded_rect"))

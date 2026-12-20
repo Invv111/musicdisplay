@@ -1,3 +1,6 @@
+#ifndef HALO_COMMON_GLSL
+#define HALO_COMMON_GLSL
+
 float rdist(vec2 pos, vec2 size, vec4 radius) {
     radius.xy = (pos.x > 0.0) ? radius.xy : radius.wz;
     radius.x  = (pos.y > 0.0) ? radius.x : radius.y;
@@ -22,3 +25,5 @@ const vec2[4] RECT_VERTICES_COORDS = vec2[] (
 vec2 rvertexcoord(int id) {
     return RECT_VERTICES_COORDS[id % 4];
 }
+
+#endif

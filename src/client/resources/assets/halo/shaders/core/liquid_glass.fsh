@@ -1,17 +1,18 @@
-#version 150
+#version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <halo:common.glsl>
+#include <halo:common.glsl>
 
-in vec2 FragCoord;
-in vec2 TexCoord;
-in vec4 FragColor;
-in vec4 vCustomData;
-in vec4 vColor2;
-in vec4 vShadowProps;
+layout(location = 0) in vec2 FragCoord;
+layout(location = 1) in vec2 TexCoord;
+layout(location = 2) in vec4 FragColor;
+layout(location = 3) in vec4 vCustomData;
+layout(location = 4) in vec4 vColor2;
+layout(location = 5) in vec4 vShadowProps;
 
 uniform sampler2D Sampler0;
 
-out vec4 OutColor;
+layout(location = 0) out vec4 OutColor;
 
 void main() {
     vec2 size = vCustomData.xy;

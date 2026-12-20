@@ -26,7 +26,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import com.haloclient.client.module.ModuleManager;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 
 public class HaloClient implements ClientModInitializer {
 
@@ -40,7 +40,7 @@ public class HaloClient implements ClientModInitializer {
 
     public static final net.minecraft.client.KeyMapping openClickGuiKey = new net.minecraft.client.KeyMapping(
             "key.halo.clickgui",
-            org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT,
+            InputConstants.KEY_RSHIFT,
             HALO_CATEGORY
     );
 
@@ -108,8 +108,8 @@ public class HaloClient implements ClientModInitializer {
         var textureSetup = CaptureManager.getCaptureTextureSetup();
         int blurTintColor = ARGB.color(100, 9, 9, 9);
 
-        if (GLFW.glfwGetKey(window.handle(), GLFW.GLFW_KEY_H) == GLFW.GLFW_PRESS) targetValue = 0.0f;
-        if (GLFW.glfwGetKey(window.handle(), GLFW.GLFW_KEY_J) == GLFW.GLFW_PRESS) targetValue = 1.0f;
+        if (InputConstants.isKeyDown(InputConstants.KEY_H)) targetValue = 0.0f;
+        if (InputConstants.isKeyDown(InputConstants.KEY_J)) targetValue = 1.0f;
         
         rectAnimation.run(targetValue);
         float easedScale = rectAnimation.getValue();

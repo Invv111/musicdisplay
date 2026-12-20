@@ -1,7 +1,7 @@
 package com.haloclient.client.render.renderstates;
 
 import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -18,7 +18,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Environment(EnvType.CLIENT)
 public record BlurredQuadRenderState(
-    RenderPipeline pipeline,
+    GuiPipeline pipeline,
     TextureSetup textureSetup,
     Matrix3x2fc pose,
     Vector2f p1, Vector2f p2, Vector2f p3, Vector2f p4,
@@ -31,7 +31,7 @@ public record BlurredQuadRenderState(
 
     // Konstruktor z ręcznym rozmiarem (używany do fixowania przerw w 3D boxie)
     public BlurredQuadRenderState(
-        RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose,
+        GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose,
         Vector2f p1, Vector2f p2, Vector2f p3, Vector2f p4,
         int color, float sizeWidth, float sizeHeight,
         float blurStrength, @Nullable ScreenRectangle scissorArea
@@ -43,7 +43,7 @@ public record BlurredQuadRenderState(
 
     // Konstruktor domyślny (oblicza rozmiar z dystansu między punktami)
     public BlurredQuadRenderState(
-        RenderPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose,
+        GuiPipeline pipeline, TextureSetup textureSetup, Matrix3x2fc pose,
         Vector2f p1, Vector2f p2, Vector2f p3, Vector2f p4,
         int color,
         float blurStrength, @Nullable ScreenRectangle scissorArea
@@ -83,7 +83,7 @@ public record BlurredQuadRenderState(
         hv.setShadowProps(blurStrength, 0.0f, 0f, 0f);
     }
 
-    @Override public RenderPipeline pipeline() { return pipeline; }
+    @Override public GuiPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
     @Override public Matrix3x2fc pose() { return pose; }
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }

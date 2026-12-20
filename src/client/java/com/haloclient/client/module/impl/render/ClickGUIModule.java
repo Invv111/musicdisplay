@@ -3,7 +3,6 @@ package com.haloclient.client.module.impl.render;
 import com.haloclient.client.gui.click.ClickGUI;
 import com.haloclient.client.module.Category;
 import com.haloclient.client.module.Module;
-import org.lwjgl.glfw.GLFW;
 
 public class ClickGUIModule extends Module {
     public ClickGUIModule() {
