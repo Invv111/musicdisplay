@@ -16,8 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
-import com.haloclient.client.util.Keys;
 import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.input.CharacterEvent;
 import org.lwjgl.sdl.SDLScancode;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
@@ -215,6 +215,7 @@ public class ClickGUI extends Screen {
 
     @Override
     public void extractRenderState(GuiGraphicsExtractor graphics) {
+        syncTextInput();
         int mouseX = graphics.mouseX();
         int mouseY = graphics.mouseY();
         float delta = graphics.partialTicks();
@@ -1711,6 +1712,60 @@ public class ClickGUI extends Screen {
 
     // === Keyboard event handling ===
 
+    /** Whether we asked the game for text input (needed for charTyped under SDL3). */
+    private boolean textInputRequested = false;
+
+    private void syncTextInput() {
+        boolean wanted = searchInputActive || hexInputActive;
+        if (wanted == textInputRequested) return;
+        var textInput = Minecraft.getInstance().textInputManager();
+        if (wanted) {
+            textInput.startTextInput(this);
+        } else {
+            textInput.stopTextInput(this);
+        }
+        textInputRequested = wanted;
+    }
+
+    @Override
+    public void removed() {
+        if (textInputRequested) {
+            Minecraft.getInstance().textInputManager().stopTextInput(this);
+            textInputRequested = false;
+        }
+        super.removed();
+    }
+
+    /** Real characters from the keyboard layout (Polish letters, AZERTY, QWERTZ...). */
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        String typed = event.codepointAsString();
+        if (searchInputActive) {
+            if (!event.isAllowedChatCharacter()) return true;
+            deleteSearchSelection();
+            searchInputText = searchInputText.substring(0, searchCursor) + typed + searchInputText.substring(searchCursor);
+            searchCursor += typed.length();
+            triggerSearch(searchInputText);
+            searchLastBlinkTime = System.currentTimeMillis();
+            searchCursorVisible = true;
+            return true;
+        }
+        if (hexInputActive) {
+            if (typed.length() != 1) return true;
+            char ch = Character.toUpperCase(typed.charAt(0));
+            if (Character.digit(ch, 16) < 0) return true;
+            deleteHexSelection();
+            if (hexInputText.length() < 8) {
+                hexInputText = hexInputText.substring(0, hexCursor) + ch + hexInputText.substring(hexCursor);
+                hexCursor++;
+            }
+            applyHexInput();
+            resetCursorBlink();
+            return true;
+        }
+        return super.charTyped(event);
+    }
+
     public boolean onKeyEvent(int keyCode, int action, long window) {
         if (action != InputConstants.PRESS && action != InputConstants.REPEAT) return false;
 
@@ -1744,18 +1799,6 @@ public class ClickGUI extends Screen {
                     case SDLScancode.SDL_SCANCODE_V -> pasteSearchFromClipboard(window);
                     case SDLScancode.SDL_SCANCODE_X -> { copySearchToClipboard(window); deleteSearchSelection(); triggerSearch(searchInputText); }
                 }
-                searchLastBlinkTime = System.currentTimeMillis();
-                searchCursorVisible = true;
-                return true;
-            }
-
-            // Normal typing (replaces selection if active)
-            char ch = keyToChar(keyCode, window);
-            if (ch != 0) {
-                deleteSearchSelection();
-                searchInputText = searchInputText.substring(0, searchCursor) + ch + searchInputText.substring(searchCursor);
-                searchCursor++;
-                triggerSearch(searchInputText);
                 searchLastBlinkTime = System.currentTimeMillis();
                 searchCursorVisible = true;
                 return true;
@@ -1844,19 +1887,6 @@ public class ClickGUI extends Screen {
             return true;
         }
 
-        // Hex character input
-        char ch = keyToHexChar(keyCode);
-        if (ch != 0) {
-            deleteHexSelection();
-            if (hexInputText.length() < 8) {
-                hexInputText = hexInputText.substring(0, hexCursor) + ch + hexInputText.substring(hexCursor);
-                hexCursor++;
-            }
-            applyHexInput();
-            resetCursorBlink();
-            return true;
-        }
-
         // Control keys
         switch (keyCode) {
             case SDLScancode.SDL_SCANCODE_BACKSPACE -> {
@@ -1921,16 +1951,6 @@ public class ClickGUI extends Screen {
 
     // === Hex input helper methods ===
 
-    private static char keyToHexChar(int keyCode) {
-        int digit = Keys.digit(keyCode);
-        if (digit >= 0) {
-            return (char)('0' + digit);
-        }
-        if (keyCode >= SDLScancode.SDL_SCANCODE_A && keyCode <= SDLScancode.SDL_SCANCODE_F) {
-            return (char)('A' + (keyCode - SDLScancode.SDL_SCANCODE_A));
-        }
-        return 0;
-    }
 
     public boolean hasHexSelection() {
         return hexInputActive && hexSelStart >= 0 && hexSelStart != hexSelEnd;
@@ -2198,43 +2218,6 @@ public class ClickGUI extends Screen {
         return searchResults.size() > SEARCH_PAGE_SIZE || searchHasMore;
     }
 
-    private static char keyToChar(int keyCode, long window) {
-        boolean shift = InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_LSHIFT)
-                     || InputConstants.isKeyDown(SDLScancode.SDL_SCANCODE_RSHIFT);
-        
-        if (keyCode >= SDLScancode.SDL_SCANCODE_A && keyCode <= SDLScancode.SDL_SCANCODE_Z) {
-            char base = (char) ('a' + (keyCode - SDLScancode.SDL_SCANCODE_A));
-            return shift ? Character.toUpperCase(base) : base;
-        }
-        int digit = Keys.topRowDigit(keyCode);
-        if (digit >= 0) {
-            if (shift) return ")!@#$%^&*(".charAt(digit);
-            return (char) ('0' + digit);
-        }
-        if (keyCode == SDLScancode.SDL_SCANCODE_SPACE) return ' ';
-        if (keyCode == SDLScancode.SDL_SCANCODE_MINUS) return shift ? '_' : '-';
-        if (keyCode == SDLScancode.SDL_SCANCODE_EQUALS) return shift ? '+' : '=';
-        if (keyCode == SDLScancode.SDL_SCANCODE_LEFTBRACKET) return shift ? '{' : '[';
-        if (keyCode == SDLScancode.SDL_SCANCODE_RIGHTBRACKET) return shift ? '}' : ']';
-        if (keyCode == SDLScancode.SDL_SCANCODE_SEMICOLON) return shift ? ':' : ';';
-        if (keyCode == SDLScancode.SDL_SCANCODE_APOSTROPHE) return shift ? '"' : '\'';
-        if (keyCode == SDLScancode.SDL_SCANCODE_COMMA) return shift ? '<' : ',';
-        if (keyCode == SDLScancode.SDL_SCANCODE_PERIOD) return shift ? '>' : '.';
-        if (keyCode == SDLScancode.SDL_SCANCODE_SLASH) return shift ? '?' : '/';
-        if (keyCode == SDLScancode.SDL_SCANCODE_BACKSLASH) return shift ? '|' : '\\';
-        
-        int kpDigit = Keys.keypadDigit(keyCode);
-        if (kpDigit >= 0) {
-            return (char) ('0' + kpDigit);
-        }
-        if (keyCode == SDLScancode.SDL_SCANCODE_KP_PERIOD) return '.';
-        if (keyCode == SDLScancode.SDL_SCANCODE_KP_DIVIDE) return '/';
-        if (keyCode == SDLScancode.SDL_SCANCODE_KP_MULTIPLY) return '*';
-        if (keyCode == SDLScancode.SDL_SCANCODE_KP_MINUS) return '-';
-        if (keyCode == SDLScancode.SDL_SCANCODE_KP_PLUS) return '+';
-
-        return 0;
-    }
 
     private boolean hasSearchSelection() {
         return searchInputActive && searchSelStart >= 0 && searchSelStart != searchSelEnd;
