@@ -53,7 +53,8 @@ dependencies {
 	include "com.github.LabyStudio:java-spotify-api:+"
 }
 
-processResources {
+// fabric.mod.json lives in the client source set, so cover every resources task
+tasks.withType(ProcessResources).configureEach {
 	inputs.property "version", project.version
 
 	filesMatching("fabric.mod.json") {
