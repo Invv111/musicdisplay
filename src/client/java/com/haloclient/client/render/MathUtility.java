@@ -47,7 +47,7 @@ public final class MathUtility {
     }
 
     public static Vec3 getInterpolatedPositionRelative(final LivingEntity entity, final float tickDelta) {
-        final Camera camera = mc.gameRenderer.mainCamera();
+        final Camera camera = mc.gameRenderer.getMainCamera();
         return getInterpolatedPosition(entity, tickDelta).subtract(camera.position());
     }
 

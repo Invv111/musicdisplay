@@ -39,8 +39,8 @@ public class HaloClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ConfigManager.tick(moduleManager);
             while (openClickGuiKey.consumeClick()) {
-                if (client.gui.screen() == null) {
-                    client.gui.setScreen(new com.haloclient.client.gui.click.ClickGUI());
+                if (client.screen == null) {
+                    client.setScreen(new com.haloclient.client.gui.click.ClickGUI());
                 }
             }
         });
