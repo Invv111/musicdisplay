@@ -1,6 +1,7 @@
 package com.haloclient.client.mixin;
 
 import com.haloclient.client.HaloClient;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,10 +15,10 @@ public class GuiMixin {
  
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
-    private void halo$onAfterExtractRenderState(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+    private void halo$onAfterExtractRenderState(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci) {
         // Hidden with the rest of the HUD (F1)
         if (((Hud) (Object) this).isHidden()) return;
-        HaloClient.renderModules(graphics, graphics.deltaTracker());
+        HaloClient.renderModules(graphics, deltaTracker);
     }
 
 }

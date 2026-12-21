@@ -23,10 +23,7 @@ public class HaloScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
-        float delta = graphics.partialTicks();
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         FrameClock.update();
         scaleAnimation.run(closing ? 0.0f : 1.0f);
         
@@ -71,7 +68,7 @@ public class HaloScreen extends Screen {
                 graphics.scissorStack.peek()
         ));
 
-        super.extractRenderState(graphics);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     @Override
@@ -80,7 +77,7 @@ public class HaloScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
 
     }
 

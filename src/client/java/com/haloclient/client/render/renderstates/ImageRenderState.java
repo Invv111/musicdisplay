@@ -1,7 +1,7 @@
 package com.haloclient.client.render.renderstates;
 
 import com.haloclient.client.render.HaloVertexConsumer;
-import net.minecraft.client.gui.GuiPipeline;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -25,7 +25,7 @@ import org.jspecify.annotations.Nullable;
  */
 @Environment(EnvType.CLIENT)
 public record ImageRenderState(
-    GuiPipeline pipeline,
+    RenderPipeline pipeline,
     TextureSetup textureSetup,
     Matrix3x2fc pose,
     float x, float y, float width, float height,
@@ -70,7 +70,7 @@ public record ImageRenderState(
      * @param scissorArea Opcjonalny obszar przycinania
      */
     public ImageRenderState(
-        final GuiPipeline pipeline,
+        final RenderPipeline pipeline,
         final TextureSetup textureSetup,
         final Matrix3x2fc pose,
         float x, float y, float width, float height,
@@ -111,7 +111,7 @@ public record ImageRenderState(
      * Uproszczony konstruktor - FILL mode, bez tintowania, bez zaokrągleń.
      */
     public ImageRenderState(
-        final GuiPipeline pipeline,
+        final RenderPipeline pipeline,
         final TextureSetup textureSetup,
         final Matrix3x2fc pose,
         final float x, final float y, final float width, final float height,
@@ -130,7 +130,7 @@ public record ImageRenderState(
      * Konstruktor STRETCH - rozciąga obraz do pełnych wymiarów, ignoruje aspect ratio.
      */
     public ImageRenderState(
-        final GuiPipeline pipeline,
+        final RenderPipeline pipeline,
         final TextureSetup textureSetup,
         final Matrix3x2fc pose,
         final float x, final float y, final float width, final float height,
@@ -284,7 +284,7 @@ public record ImageRenderState(
         return scissorArea != null ? scissorArea.intersection(bounds) : bounds;
     }
 
-    @Override public GuiPipeline pipeline() { return pipeline; }
+    @Override public RenderPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
     @Override public Matrix3x2fc pose() { return pose; }
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }

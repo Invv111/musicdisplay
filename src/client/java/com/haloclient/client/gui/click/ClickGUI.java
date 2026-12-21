@@ -36,6 +36,7 @@ public class ClickGUI extends Screen {
     private static final String MOD_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getModContainer("musicdisplay")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .map(v -> v.contains("+") ? v.substring(0, v.indexOf('+')) : v)
             .orElse("");
 
 
@@ -214,11 +215,8 @@ public class ClickGUI extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics) {
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
         syncTextInput();
-        int mouseX = graphics.mouseX();
-        int mouseY = graphics.mouseY();
-        float delta = graphics.partialTicks();
         if (dragging) {
             panelX = mouseX - dragOffsetX;
             panelY = mouseY - dragOffsetY;
@@ -234,7 +232,7 @@ public class ClickGUI extends Screen {
         float scale = scaleAnimation.getValue();
         if (scale <= 0.001f) {
             if (closing) {
-                super.extractRenderState(graphics);
+                super.extractRenderState(graphics, mouseX, mouseY, delta);
                 return;
             }
             scale = 0.001f;
@@ -1063,7 +1061,7 @@ public class ClickGUI extends Screen {
             }
         }
         loadAssets();
-        super.extractRenderState(graphics);
+        super.extractRenderState(graphics, mouseX, mouseY, delta);
     }
 
     @Override
@@ -1602,7 +1600,7 @@ public class ClickGUI extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics) {
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
     }
 
     @Override
