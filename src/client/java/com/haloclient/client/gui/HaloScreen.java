@@ -6,7 +6,7 @@ import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.animation.Animation;
 import com.haloclient.client.render.animation.Easing;
 import com.haloclient.client.util.FrameClock;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ARGB;
@@ -23,12 +23,12 @@ public class HaloScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         FrameClock.update();
         scaleAnimation.run(closing ? 0.0f : 1.0f);
         
         if (closing && scaleAnimation.getValue() <= 0.001f) {
-            this.minecraft.gui.setScreen(null);
+            this.minecraft.setScreen(null);
             return;
         }
 
@@ -56,7 +56,7 @@ public class HaloScreen extends Screen {
             pose.translate(-centerX, -centerY);
         }
 
-        graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 pose,
@@ -68,7 +68,7 @@ public class HaloScreen extends Screen {
                 graphics.scissorStack.peek()
         ));
 
-        super.extractRenderState(graphics, mouseX, mouseY, delta);
+        super.render(graphics, mouseX, mouseY, delta);
     }
 
     @Override
@@ -77,7 +77,7 @@ public class HaloScreen extends Screen {
     }
 
     @Override
-    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
 
     }
 

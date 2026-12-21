@@ -8,7 +8,7 @@ import com.haloclient.client.render.CaptureManager;
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.font.FontManager;
 import com.haloclient.client.render.font.HaloFontRenderState;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 import java.util.ArrayList;
@@ -36,7 +36,7 @@ public class Panel {
         }
     }
 
-    public void drawScreen(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void drawScreen(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         if (dragging) {
             x = mouseX - dragX;
             y = mouseY - dragY;
@@ -46,7 +46,7 @@ public class Panel {
         int headerColor = ARGB.color(200, 20, 20, 20);
 
         // Draw header
-        graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 new Matrix3x2f(graphics.pose()),
@@ -61,7 +61,7 @@ public class Panel {
         // Draw category name
         var font = FontManager.getFont("productsans-bold.ttf", 18f);
         if (font != null) {
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     font,
                     category.getName(),
                     new Matrix3x2f(graphics.pose()),

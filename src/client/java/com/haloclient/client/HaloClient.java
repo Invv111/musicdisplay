@@ -14,7 +14,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.DeltaTracker;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ARGB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2f;
@@ -57,8 +57,8 @@ public class HaloClient implements ClientModInitializer {
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ConfigManager.tick(moduleManager);
             while (openClickGuiKey.consumeClick()) {
-                if (client.gui.screen() == null) {
-                    client.gui.setScreen(new com.haloclient.client.gui.click.ClickGUI());
+                if (client.screen == null) {
+                    client.setScreen(new com.haloclient.client.gui.click.ClickGUI());
                 }
             }
         });
@@ -80,7 +80,7 @@ public class HaloClient implements ClientModInitializer {
         return moduleManager;
     }
 
-    public static void renderModules(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void renderModules(GuiGraphics graphics, DeltaTracker deltaTracker) {
         FrameClock.update();
 
         if (INSTANCE != null && INSTANCE.moduleManager != null) {
@@ -92,7 +92,7 @@ public class HaloClient implements ClientModInitializer {
         com.haloclient.client.gui.click.HttpNotificationManager.render(graphics);
     }
 
-    public static void renderRounded(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker) {
+    public static void renderRounded(GuiGraphics graphics, DeltaTracker deltaTracker) {
         renderModules(graphics, deltaTracker);
 
         // 1. RENDER A BLURRED ROUNDED RECT
@@ -123,7 +123,7 @@ public class HaloClient implements ClientModInitializer {
             pose.scale(easedScale);
             pose.translate(-rectCenterX, -rectCenterY);
 
-            graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -145,7 +145,7 @@ public class HaloClient implements ClientModInitializer {
 
             float textY = (graphics.guiHeight() - interFont.getHeight()) / 2.0f;
             
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                 interFont,
                 text,
                 new Matrix3x2f(graphics.pose()),
@@ -160,7 +160,7 @@ public class HaloClient implements ClientModInitializer {
         var mc = Minecraft.getInstance();
         if (mc.player != null) {
             double px, py, pz;
-            var cameraState = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
+            var cameraState = mc.gameRenderer.getLevelRenderState().cameraRenderState;
             
             // METODA PURE-MATRIX: Zero odwołań do 'żywych' pozycji gracza/kamery.
             // Wszystko liczymy na podstawie zamrożonej macierzy klatki.
@@ -186,11 +186,11 @@ public class HaloClient implements ClientModInitializer {
         }
     }
 
-    public static void renderWorldBox(GuiGraphicsExtractor graphics, double ex, double ey, double ez) {
+    public static void renderWorldBox(GuiGraphics graphics, double ex, double ey, double ez) {
         var mc = Minecraft.getInstance();
         if (mc.level == null || mc.gameRenderer == null) return;
 
-        var cameraState = mc.gameRenderer.gameRenderState().levelRenderState.cameraRenderState;
+        var cameraState = mc.gameRenderer.getLevelRenderState().cameraRenderState;
         var camPos = cameraState.pos;
         
         Matrix4f modelView = new Matrix4f(cameraState.viewRotationMatrix);
@@ -283,7 +283,7 @@ public class HaloClient implements ClientModInitializer {
                 // Renderuj wachlarz wielokąta
                 Vector2f p0 = screenPoints.get(0);
                 for (int k = 1; k < screenPoints.size() - 1; k++) {
-                    graphics.guiRenderState.addGuiElement(new BlurredQuadRenderState(
+                    graphics.guiRenderState.submitGuiElement(new BlurredQuadRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         new Matrix3x2f(graphics.pose()),

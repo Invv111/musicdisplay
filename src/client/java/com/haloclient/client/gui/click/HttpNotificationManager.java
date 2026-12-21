@@ -7,7 +7,7 @@ import com.haloclient.client.render.font.MsdfFont;
 import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 
@@ -26,7 +26,7 @@ public class HttpNotificationManager {
         showUntil = System.currentTimeMillis() + 4500L; // show for 4.5 seconds
     }
 
-    public static void render(GuiGraphicsExtractor graphics) {
+    public static void render(GuiGraphics graphics) {
         long now = System.currentTimeMillis();
         if (now > showUntil && currentYOffset >= 100.0f) {
             return;
@@ -59,7 +59,7 @@ public class HttpNotificationManager {
         // We use a dark semi-transparent red/grey to make it look premium
         int cardColor = ARGB.color(180, 24, 12, 12);
 
-        graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 pose,
@@ -82,7 +82,7 @@ public class HttpNotificationManager {
             float iconY = y + (height - iconSize) / 2.0f - 1;
             
             // Draw a subtle red exclamation mark
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     titleFont,
                     "!",
                     pose,
@@ -99,7 +99,7 @@ public class HttpNotificationManager {
         float maxTextWidth = width - 30.0f;
 
         if (titleFont != null) {
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     titleFont,
                     statusText,
                     pose,
@@ -113,7 +113,7 @@ public class HttpNotificationManager {
 
         if (msgFont != null) {
             String trimmedMsg = MusicDisplayOverlay.trimToWidthMsdf(msgFont, messageText, maxTextWidth, 7.0f);
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     msgFont,
                     trimmedMsg,
                     pose,

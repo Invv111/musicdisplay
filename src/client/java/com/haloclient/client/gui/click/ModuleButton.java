@@ -6,7 +6,7 @@ import com.haloclient.client.render.CaptureManager;
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.font.FontManager;
 import com.haloclient.client.render.font.HaloFontRenderState;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 
@@ -21,7 +21,7 @@ public class ModuleButton {
         this.offset = offset;
     }
 
-    public void drawScreen(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+    public void drawScreen(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         float x = parent.x;
         float y = parent.y + parent.height + offset;
         float width = parent.width;
@@ -33,7 +33,7 @@ public class ModuleButton {
         }
 
         var textureSetup = CaptureManager.getCaptureTextureSetup();
-        graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 new Matrix3x2f(graphics.pose()),
@@ -47,7 +47,7 @@ public class ModuleButton {
 
         var font = FontManager.getFont("productsans-bold.ttf", 16f);
         if (font != null) {
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     font,
                     module.getName(),
                     new Matrix3x2f(graphics.pose()),

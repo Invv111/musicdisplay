@@ -10,7 +10,7 @@ import com.haloclient.client.render.font.MsdfFont;
 import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.*;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
@@ -54,7 +54,7 @@ public final class DetachedNextElement {
         userScaleAnimation.setStartValue(targetUserScale);
     }
 
-    public static void render(GuiGraphicsExtractor graphics) {
+    public static void render(GuiGraphics graphics) {
         if (!MusicDisplayOverlay.isVisible() || !MusicDisplayOverlay.independentNextSong) {
             scaleAnimation.run(0.0f);
             return;
@@ -97,7 +97,7 @@ public final class DetachedNextElement {
         int dynamicAlpha = (int) (maxAlpha * scale);
 
         if (MusicDisplayOverlay.getBackgroundType() == MusicDisplayOverlay.BackgroundType.LIQUID_GLASS) {
-            graphics.guiRenderState.addGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
                     HaloRenderPipelines.LIQUID_GLASS,
                     textureSetup,
                     pose,
@@ -109,7 +109,7 @@ public final class DetachedNextElement {
                     parentScissor
             ));
         } else {
-            graphics.guiRenderState.addGuiElement(new BlurredRoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -131,7 +131,7 @@ public final class DetachedNextElement {
 
         ImageManager.CachedImage nextAlbumArt = MusicDisplayOverlay.getAlbumArt(nextTrack.artworkPath());
         if (nextAlbumArt != null) {
-            graphics.guiRenderState.addGuiElement(new ImageRenderState(
+            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
                     HaloRenderPipelines.IMAGE,
                     nextAlbumArt.textureSetup(),
                     pose,
@@ -144,7 +144,7 @@ public final class DetachedNextElement {
                     scissor
             ));
         } else {
-            graphics.guiRenderState.addGuiElement(new RoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     pose,
                     nextArtX, nextArtY, nextArtSize, nextArtSize,
@@ -159,7 +159,7 @@ public final class DetachedNextElement {
         if (msdfArtistFont != null) {
             String trimmedNext = MusicDisplayOverlay.trimToWidthMsdf(msdfArtistFont, nextText, 142.0f, 6.0f);
             int textAlpha = (int) (((MusicDisplayOverlay.artistColor >> 24) & 0xFF) * scale);
-            graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
+            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
                     msdfArtistFont,
                     trimmedNext,
                     pose,
@@ -182,7 +182,7 @@ public final class DetachedNextElement {
             int horizLineCol = isSnappedY ? ARGB.color(180, 29, 185, 84) : ARGB.color(100, 255, 255, 255);
 
             // Vertical center line
-            graphics.guiRenderState.addGuiElement(new RoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     screenCenterX - 0.5f, 0.0f, 1.0f, screenHeight,
@@ -192,7 +192,7 @@ public final class DetachedNextElement {
             ));
 
             // Horizontal center line
-            graphics.guiRenderState.addGuiElement(new RoundedRectangleRenderState(
+            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     0.0f, screenCenterY - 0.5f, screenWidth, 1.0f,
@@ -234,7 +234,7 @@ public final class DetachedNextElement {
     public static boolean onMouseClicked(double mouseX, double mouseY, int button) {
         if (!MusicDisplayOverlay.isVisible() || !MusicDisplayOverlay.independentNextSong) return false;
 
-        boolean chatOpen = Minecraft.getInstance().gui.screen() instanceof net.minecraft.client.gui.screens.ChatScreen || Minecraft.getInstance().gui.screen() instanceof ClickGUI;
+        boolean chatOpen = Minecraft.getInstance().screen instanceof net.minecraft.client.gui.screens.ChatScreen || Minecraft.getInstance().screen instanceof ClickGUI;
         if (!chatOpen) return false;
 
         float currentHeight = HEIGHT;
