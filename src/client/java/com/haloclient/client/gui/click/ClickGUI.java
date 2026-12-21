@@ -15,13 +15,13 @@ import com.haloclient.client.render.renderstates.RoundedRectangleRenderState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.input.MouseButtonEvent;
+import com.haloclient.client.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 import org.lwjgl.glfw.GLFW;
-import net.minecraft.client.input.CharacterEvent;
+import com.haloclient.client.compat.CharacterEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import com.haloclient.client.render.ImageManager;
@@ -1092,6 +1092,10 @@ public class ClickGUI extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        return mouseClicked(new MouseButtonEvent(mouseX, mouseY, button), false);
+    }
+
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = event.x();
         double mouseY = event.y();
@@ -1354,12 +1358,12 @@ public class ClickGUI extends Screen {
                 }
                 // Copy button click
                 if (isHovered(mouseX, mouseY, copyBtnX, hexY, btnW, hexH)) {
-                    copyHexToClipboard(Minecraft.getInstance().getWindow().handle());
+                    copyHexToClipboard(Minecraft.getInstance().getWindow().getWindow());
                     return true;
                 }
                 // Paste button click
                 if (isHovered(mouseX, mouseY, pasteBtnX, hexY, btnW, hexH)) {
-                    pasteHexFromClipboard(Minecraft.getInstance().getWindow().handle());
+                    pasteHexFromClipboard(Minecraft.getInstance().getWindow().getWindow());
                     return true;
                 }
                 // Click inside popup but not on a control
@@ -1521,10 +1525,14 @@ public class ClickGUI extends Screen {
             return true;
         }
 
-        return super.mouseClicked(event, doubleClick);
+        return super.mouseClicked(event.x(), event.y(), event.button());
     }
 
     @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        return mouseDragged(new MouseButtonEvent(mouseX, mouseY, button), dragX, dragY);
+    }
+
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         float x = resolvePanelX(this.width);
         float y = resolvePanelY(this.height);
@@ -1593,10 +1601,14 @@ public class ClickGUI extends Screen {
             updateScaleSlider(fixedMouseX, rightColX, colWidth);
             return true;
         }
-        return super.mouseDragged(event, dragX, dragY);
+        return super.mouseDragged(event.x(), event.y(), event.button(), dragX, dragY);
     }
 
     @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        return mouseReleased(new MouseButtonEvent(mouseX, mouseY, button));
+    }
+
     public boolean mouseReleased(MouseButtonEvent event) {
         dragging = false;
         draggingBlurSlider = false;
@@ -1605,14 +1617,13 @@ public class ClickGUI extends Screen {
         draggingSB = false;
         draggingHue = false;
         draggingCpAlpha = false;
-        return super.mouseReleased(event);
+        return super.mouseReleased(event.x(), event.y(), event.button());
     }
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
     }
 
-    @Override
     public boolean isInGameUi() {
         return true;
     }
@@ -1721,6 +1732,10 @@ public class ClickGUI extends Screen {
 
     /** Real characters from the keyboard layout (Polish letters, AZERTY, QWERTZ...). */
     @Override
+    public boolean charTyped(char character, int modifiers) {
+        return charTyped(new CharacterEvent(character, modifiers));
+    }
+
     public boolean charTyped(CharacterEvent event) {
         String typed = event.codepointAsString();
         if (searchInputActive) {
@@ -1746,7 +1761,7 @@ public class ClickGUI extends Screen {
             resetCursorBlink();
             return true;
         }
-        return super.charTyped(event);
+        return super.charTyped(event.character(), event.modifiers());
     }
 
     public boolean onKeyEvent(int keyCode, int action, long window) {

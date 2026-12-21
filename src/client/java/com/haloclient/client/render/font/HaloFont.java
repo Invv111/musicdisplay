@@ -65,7 +65,7 @@ public class HaloFont {
         
         // Upload data to GPU using the correct method from CommandEncoder
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.writeToTexture(texture, bitmap, NativeImage.Format.LUMINANCE, 0, 0, 0, 0, width, height);
+        encoder.writeToTexture(texture, bitmap.asIntBuffer(), NativeImage.Format.LUMINANCE, 0, 0, 0, 0, width, height);
 
         // 1.21.10 has no sampler objects: filtering and wrapping are set on the texture
         texture.setAddressMode(com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE);
@@ -103,7 +103,7 @@ public class HaloFont {
     }
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, Matrix3x2f pose, float vx, float vy, float u, float vCoord, int color) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
         hv.setCustomData(0, 0, 0, 0); // No special rect params
         hv.setColor2(0);
         hv.setShadowProps(0, 0, 0, 0);

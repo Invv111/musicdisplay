@@ -51,7 +51,8 @@ public record RoundedRectangleOutlineRenderState(
     }
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer) {
+    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
         float bx = x - shadowBlur;
         float by = y - shadowBlur;
@@ -67,7 +68,7 @@ public record RoundedRectangleOutlineRenderState(
     }
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
         hv.setCustomData(width, height, radius, borderThickness);
         hv.setColor2(color2);
         hv.setShadowProps(shadowBlur, shadowOffsetX, shadowOffsetY, gradientAngle);

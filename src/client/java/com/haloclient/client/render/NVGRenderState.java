@@ -24,12 +24,13 @@ public record NVGRenderState(
     }
 
     @Override
-    public void buildVertices(VertexConsumer vertexConsumer) {
+    public void buildVertices(VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         System.out.println("NVGRenderState: buildVertices called");
         // Add a dummy vertex to ensure the engine doesn't cull this element as empty.
         // We must provide ALL elements expected by the ROUNDED_RECT pipeline (Position, Color, UV, CustomData, Color2, ShadowProps).
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
-        vertexConsumer.addVertexWith2DPose(pose, 0, 0).setColor(0).setUv(0, 0);
+        vertexConsumer.addVertexWith2DPose(pose, 0, 0, com.haloclient.client.compat.GuiZ.z).setColor(0).setUv(0, 0);
         hv.setCustomData(0, 0, 0, 0);
         hv.setColor2(0);
         hv.setShadowProps(0, 0, 0, 0);

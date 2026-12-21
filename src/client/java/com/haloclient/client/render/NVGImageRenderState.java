@@ -29,9 +29,10 @@ public record NVGImageRenderState(
     }
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer) {
+    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
-        vertexConsumer.addVertexWith2DPose(pose, 0, 0).setColor(0).setUv(0, 0);
+        vertexConsumer.addVertexWith2DPose(pose, 0, 0, com.haloclient.client.compat.GuiZ.z).setColor(0).setUv(0, 0);
         hv.setCustomData(0, 0, 0, 0);
         hv.setColor2(0);
         hv.setShadowProps(0, 0, 0, 0);

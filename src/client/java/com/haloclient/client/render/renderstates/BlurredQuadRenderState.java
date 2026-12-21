@@ -65,7 +65,8 @@ public record BlurredQuadRenderState(
     }
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer) {
+    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
         addVertex(vertexConsumer, hv, p1.x, p1.y, 0.0f, 0.0f); // TL
         addVertex(vertexConsumer, hv, p2.x, p2.y, 0.0f, 1.0f); // BL
@@ -74,7 +75,7 @@ public record BlurredQuadRenderState(
     }
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
         // Dodajemy margines 1000 do rozmiaru, aby krawędzie clippingu były głęboko wewnątrz SDF i nie tworzyły przerw
         // Radius hardkodowany na -1.0f zgodnie z życzeniem usera
         hv.setCustomData(sizeWidth + 1000.0f, sizeHeight + 1000.0f, -1.0f, 0.0f);

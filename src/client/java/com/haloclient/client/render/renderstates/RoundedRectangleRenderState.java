@@ -65,7 +65,8 @@ public record RoundedRectangleRenderState(
     }
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer) {
+    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
         // Expand the quad for bloom
         float bx = x - shadowBlur;
@@ -82,7 +83,7 @@ public record RoundedRectangleRenderState(
     }
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
         // We pass the ORIGINAL width/height because that's what the distance field expects
         hv.setCustomData(width, height, radius, borderThickness);
         hv.setColor2(color2);

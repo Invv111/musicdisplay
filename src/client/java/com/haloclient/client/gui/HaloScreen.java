@@ -81,7 +81,6 @@ public class HaloScreen extends Screen {
 
     }
 
-    @Override
     public boolean isInGameUi() {
         return true;
     }

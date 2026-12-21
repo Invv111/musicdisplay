@@ -168,7 +168,7 @@ public class MsdfFont {
         pixels.flip();
 
         var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.writeToTexture(texture, pixels, NativeImage.Format.RGBA, 0, 0, 0, 0, imgW, imgH);
+        encoder.writeToTexture(texture, pixels.asIntBuffer(), NativeImage.Format.RGBA, 0, 0, 0, 0, imgW, imgH);
         image.close();
 
         // 1.21.10 has no sampler objects: filtering and wrapping are set on the texture
@@ -229,7 +229,7 @@ public class MsdfFont {
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, Matrix3x2f pose,
                            float vx, float vy, float u, float vCoord, int color, float pxRange) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
         hv.setCustomData(pxRange, 0, 0, 0); // pxRange passed to shader via CustomData.x
         hv.setColor2(0);
         hv.setShadowProps(0, 0, 0, 0);

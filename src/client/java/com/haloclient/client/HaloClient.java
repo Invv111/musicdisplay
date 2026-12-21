@@ -16,7 +16,7 @@ public class HaloClient implements ClientModInitializer {
     public static HaloClient INSTANCE;
     public ModuleManager moduleManager;
 
-    public static final net.minecraft.client.KeyMapping.Category HALO_CATEGORY = net.minecraft.client.KeyMapping.Category.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("halo", "halo"));
+    public static final String HALO_CATEGORY = "key.category.halo.halo";
 
     public static final net.minecraft.client.KeyMapping openClickGuiKey = new net.minecraft.client.KeyMapping(
             "key.halo.clickgui",
@@ -27,6 +27,8 @@ public class HaloClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         INSTANCE = this;
+        // registers the category too: 1.21.6-1.21.8 crash in the Controls screen on an unknown category
+        net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(openClickGuiKey);
         HaloRenderPipelines.init();
         moduleManager = new ModuleManager();
         ConfigManager.load(moduleManager);

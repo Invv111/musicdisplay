@@ -260,7 +260,7 @@ public class ImageManager {
         var encoder = RenderSystem.getDevice().createCommandEncoder();
 
         // Upload mip level 0 (pełna rozdzielczość)
-        encoder.writeToTexture(gpuTexture, pixels, NativeImage.Format.RGBA, 0, 0, 0, 0, w, h);
+        encoder.writeToTexture(gpuTexture, pixels.asIntBuffer(), NativeImage.Format.RGBA, 0, 0, 0, 0, w, h);
 
         // Generuj i uploaduj kolejne mip levels (box filter na CPU)
         ByteBuffer currentMip = pixels;
@@ -271,7 +271,7 @@ public class ImageManager {
             int newH = Math.max(1, mipH / 2);
 
             ByteBuffer nextMip = downsampleMip(currentMip, mipW, mipH, newW, newH);
-            encoder.writeToTexture(gpuTexture, nextMip, NativeImage.Format.RGBA, level, 0, 0, 0, newW, newH);
+            encoder.writeToTexture(gpuTexture, nextMip.asIntBuffer(), NativeImage.Format.RGBA, level, 0, 0, 0, newW, newH);
 
             // Zwolnij poprzedni mip (ale nie oryginalne pixels - to zwalniamy na końcu)
             if (level > 1) {

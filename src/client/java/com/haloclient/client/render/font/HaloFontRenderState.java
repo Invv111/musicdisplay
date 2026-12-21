@@ -42,7 +42,8 @@ public record HaloFontRenderState(
     }
 
     @Override
-    public void buildVertices(VertexConsumer vertexConsumer) {
+    public void buildVertices(VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
         if (msdfFont != null) {
             // MSDF rendering path

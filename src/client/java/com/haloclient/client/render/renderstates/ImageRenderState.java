@@ -249,7 +249,8 @@ public record ImageRenderState(
     // ============================================
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer) {
+    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
+        com.haloclient.client.compat.GuiZ.z = z;
         HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
 
         float x0 = x;
@@ -265,7 +266,7 @@ public record ImageRenderState(
     }
 
     private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy).setColor(tintColor).setUv(u, vCoord);
+        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(tintColor).setUv(u, vCoord);
         // CustomData: [rectWidth, rectHeight, radius, 0]
         hv.setCustomData(width, height, radius, 0.0f);
         // Color2: unused
