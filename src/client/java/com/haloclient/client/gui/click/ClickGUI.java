@@ -39,6 +39,7 @@ public class ClickGUI extends Screen {
     private static final String MOD_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
             .getModContainer("musicdisplay")
             .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .map(v -> v.contains("+") ? v.substring(0, v.indexOf('+')) : v) // "2.7.0+1.21.11" -> "2.7.0"
             .orElse("");
 
 
