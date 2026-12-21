@@ -50,35 +50,71 @@ public final class WindowsMediaManager {
         return INSTANCE.bridgeReady;
     }
 
+    private static final boolean IS_WINDOWS =
+            System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
+    private static final int MAX_FAILED_STARTS = 5;
+    private Thread shutdownHook;
+
     /**
      * Extract the sidecar exe from the mod resources to the config directory,
      * then launch the process and begin reading status lines.
+     * Only does anything on Windows; the bridge is a Windows program.
      */
     public void start() {
-        if (running) return;
+        if (!IS_WINDOWS || running) return;
         running = true;
-
-        EXECUTOR.execute(() -> {
-            try {
-                extractBridge();
-                launchBridge();
-            } catch (Exception e) {
-                System.err.println("[Halo/WindowsMedia] Failed to start bridge: " + e.getMessage());
-                e.printStackTrace();
-                running = false;
-            }
-        });
+        EXECUTOR.execute(this::runBridgeLoop);
     }
 
     public void stop() {
         running = false;
         bridgeReady = false;
-        if (bridgeProcess != null) {
+        currentStatus = SpotifyManager.MediaStatus.EMPTY;
+        Process p = bridgeProcess;
+        bridgeProcess = null;
+        if (p != null) {
             try {
-                bridgeProcess.destroyForcibly();
+                p.destroyForcibly();
             } catch (Exception ignored) {
             }
-            bridgeProcess = null;
+        }
+    }
+
+    /** Starts or stops the bridge to match the selected music source. */
+    public void syncWithSource(MusicDisplayOverlay.MusicSource source) {
+        if (source == MusicDisplayOverlay.MusicSource.WINDOWS) {
+            start();
+        } else {
+            stop();
+        }
+    }
+
+    private void runBridgeLoop() {
+        int failures = 0;
+        while (running) {
+            long startedAt = System.currentTimeMillis();
+            try {
+                extractBridge();
+                launchBridge();
+            } catch (Exception e) {
+                System.err.println("[Halo/WindowsMedia] Bridge error: " + e.getMessage());
+            } finally {
+                bridgeReady = false;
+            }
+            if (!running) break;
+            // A run that lasted a while was a real session; only count quick failures
+            failures = System.currentTimeMillis() - startedAt > 30_000L ? 0 : failures + 1;
+            if (failures >= MAX_FAILED_STARTS) {
+                System.err.println("[Halo/WindowsMedia] Bridge keeps failing, giving up until the source is selected again.");
+                running = false;
+                break;
+            }
+            try {
+                Thread.sleep(2000L * failures);
+            } catch (InterruptedException e) {
+                break;
+            }
+            System.out.println("[Halo/WindowsMedia] Restarting bridge...");
         }
     }
 
@@ -89,6 +125,9 @@ public final class WindowsMediaManager {
         }
         bridgeExePath = new File(configDir, "SMTCBridge.exe").toPath();
 
+        // A bridge left over from a crashed game session keeps the file locked; end it first
+        killStaleBridges();
+
         // Always extract fresh on startup to ensure latest version
         try (InputStream is = WindowsMediaManager.class.getClassLoader()
                 .getResourceAsStream("assets/halo/SMTCBridge.exe")) {
@@ -96,62 +135,86 @@ public final class WindowsMediaManager {
                 throw new IOException("SMTCBridge.exe not found in mod resources");
             }
             Files.copy(is, bridgeExePath, StandardCopyOption.REPLACE_EXISTING);
+            System.out.println("[Halo/WindowsMedia] Extracted SMTCBridge.exe to " + bridgeExePath);
+        } catch (IOException e) {
+            if (!Files.isRegularFile(bridgeExePath)) throw e;
+            System.err.println("[Halo/WindowsMedia] Could not refresh SMTCBridge.exe (" + e.getMessage() + "), using the existing copy.");
         }
-        System.out.println("[Halo/WindowsMedia] Extracted SMTCBridge.exe to " + bridgeExePath);
     }
 
-    private void launchBridge() {
-        try {
-            String artworkPath = new File(Minecraft.getInstance().gameDirectory, "config/windows-media-art.png").getAbsolutePath();
-            ProcessBuilder pb = new ProcessBuilder(bridgeExePath.toString(), artworkPath);
-            pb.redirectErrorStream(false);
-            bridgeProcess = pb.start();
-            bridgeStdin = bridgeProcess.getOutputStream();
-            bridgeReady = true;
-
-            System.out.println("[Halo/WindowsMedia] Bridge process started (PID " + bridgeProcess.pid() + ")");
-
-            // Read stderr in a separate thread for diagnostics
-            Thread stderrThread = new Thread(() -> {
-                try (BufferedReader err = new BufferedReader(
-                        new InputStreamReader(bridgeProcess.getErrorStream(), StandardCharsets.UTF_8))) {
-                    String line;
-                    while ((line = err.readLine()) != null) {
-                        System.err.println("[SMTCBridge/err] " + line);
-                    }
-                } catch (Exception ignored) {
-                }
-            }, "Halo Windows Media Stderr");
-            stderrThread.setDaemon(true);
-            stderrThread.start();
-
-            // Read stdout JSON lines
-            try (BufferedReader reader = new BufferedReader(
-                    new InputStreamReader(bridgeProcess.getInputStream(), StandardCharsets.UTF_8))) {
-                String line;
-                while (running && (line = reader.readLine()) != null) {
+    /** Ends bridge processes started from our exe path that are not ours (left behind by a crash). */
+    private void killStaleBridges() {
+        Path exe = bridgeExePath.toAbsolutePath().normalize();
+        Process own = bridgeProcess;
+        ProcessHandle.allProcesses()
+                .filter(ph -> own == null || ph.pid() != own.pid())
+                .filter(ph -> ph.info().command()
+                        .map(c -> {
+                            try {
+                                return Path.of(c).toAbsolutePath().normalize().equals(exe);
+                            } catch (Exception ex) {
+                                return false;
+                            }
+                        })
+                        .orElse(false))
+                .forEach(ph -> {
+                    System.out.println("[Halo/WindowsMedia] Ending leftover bridge process (PID " + ph.pid() + ")");
+                    ph.destroyForcibly();
                     try {
-                        parseStatusLine(line);
-                    } catch (Exception e) {
-                        System.err.println("[Halo/WindowsMedia] Failed to parse status line: " + e.getMessage());
+                        ph.onExit().get(2, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (Exception ignored) {
                     }
+                });
+    }
+
+    private void launchBridge() throws IOException {
+        String artworkPath = new File(Minecraft.getInstance().gameDirectory, "config/windows-media-art.png").getAbsolutePath();
+        ProcessBuilder pb = new ProcessBuilder(bridgeExePath.toString(), artworkPath);
+        pb.redirectErrorStream(false);
+        Process process = pb.start();
+        bridgeProcess = process;
+        bridgeStdin = process.getOutputStream();
+        bridgeReady = true;
+        if (shutdownHook == null) {
+            // The bridge does not exit on its own when the game dies, so end it with the JVM
+            shutdownHook = new Thread(() -> {
+                Process p = bridgeProcess;
+                if (p != null) p.destroyForcibly();
+            }, "Halo Windows Media Shutdown");
+            Runtime.getRuntime().addShutdownHook(shutdownHook);
+        }
+
+        System.out.println("[Halo/WindowsMedia] Bridge process started (PID " + process.pid() + ")");
+
+        // Read stderr in a separate thread for diagnostics
+        Thread stderrThread = new Thread(() -> {
+            try (BufferedReader err = new BufferedReader(
+                    new InputStreamReader(process.getErrorStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = err.readLine()) != null) {
+                    System.err.println("[SMTCBridge/err] " + line);
+                }
+            } catch (Exception ignored) {
+            }
+        }, "Halo Windows Media Stderr");
+        stderrThread.setDaemon(true);
+        stderrThread.start();
+
+        // Read stdout JSON lines
+        try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while (running && (line = reader.readLine()) != null) {
+                try {
+                    parseStatusLine(line);
+                } catch (Exception e) {
+                    System.err.println("[Halo/WindowsMedia] Failed to parse status line: " + e.getMessage());
                 }
             }
-        } catch (Exception e) {
-            System.err.println("[Halo/WindowsMedia] Bridge process error: " + e.getMessage());
-            e.printStackTrace();
         } finally {
-            bridgeReady = false;
-            if (running) {
-                // Restart after short delay
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException ignored) {
-                }
-                if (running) {
-                    System.out.println("[Halo/WindowsMedia] Restarting bridge...");
-                    launchBridge();
-                }
+            if (bridgeProcess == process) {
+                process.destroyForcibly();
+                bridgeProcess = null;
             }
         }
     }

@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import com.haloclient.client.render.ImageManager;
@@ -34,6 +35,13 @@ import java.awt.Color;
 import java.util.Map;
 
 public class ClickGUI extends Screen {
+    /** Shown in the header; read from fabric.mod.json so it never goes stale. */
+    private static final String MOD_VERSION = net.fabricmc.loader.api.FabricLoader.getInstance()
+            .getModContainer("musicdisplay")
+            .map(c -> c.getMetadata().getVersion().getFriendlyString())
+            .map(v -> v.contains("+") ? v.substring(0, v.indexOf('+')) : v) // "2.7.0+1.21.11" -> "2.7.0"
+            .orElse("");
+
 
     private static final float WIDTH = 230.0f;
     private static final float HEIGHT = 140.0f;
@@ -323,7 +331,7 @@ public class ClickGUI extends Screen {
         if (headerFontM != null) {
             graphics.guiRenderState.addGuiElement(new HaloFontRenderState(
                     headerFontM,
-                    "Music Display v2.6.1",
+                    "Music Display v" + MOD_VERSION,
                     new Matrix3x2f(pose),
                     x + 25.0f,
                     y + 14.5f - headerFontM.getHeight(10.0f) / 2.0f,
@@ -1711,6 +1719,36 @@ public class ClickGUI extends Screen {
 
     // === Keyboard event handling ===
 
+    /** Real characters from the keyboard layout (Polish letters, AZERTY, QWERTZ...). */
+    @Override
+    public boolean charTyped(CharacterEvent event) {
+        String typed = event.codepointAsString();
+        if (searchInputActive) {
+            if (!event.isAllowedChatCharacter()) return true;
+            deleteSearchSelection();
+            searchInputText = searchInputText.substring(0, searchCursor) + typed + searchInputText.substring(searchCursor);
+            searchCursor += typed.length();
+            triggerSearch(searchInputText);
+            searchLastBlinkTime = System.currentTimeMillis();
+            searchCursorVisible = true;
+            return true;
+        }
+        if (hexInputActive) {
+            if (typed.length() != 1) return true;
+            char ch = Character.toUpperCase(typed.charAt(0));
+            if (Character.digit(ch, 16) < 0) return true;
+            deleteHexSelection();
+            if (hexInputText.length() < 8) {
+                hexInputText = hexInputText.substring(0, hexCursor) + ch + hexInputText.substring(hexCursor);
+                hexCursor++;
+            }
+            applyHexInput();
+            resetCursorBlink();
+            return true;
+        }
+        return super.charTyped(event);
+    }
+
     public boolean onKeyEvent(int keyCode, int action, long window) {
         if (action != GLFW.GLFW_PRESS && action != GLFW.GLFW_REPEAT) return false;
 
@@ -1744,18 +1782,6 @@ public class ClickGUI extends Screen {
                     case GLFW.GLFW_KEY_V -> pasteSearchFromClipboard(window);
                     case GLFW.GLFW_KEY_X -> { copySearchToClipboard(window); deleteSearchSelection(); triggerSearch(searchInputText); }
                 }
-                searchLastBlinkTime = System.currentTimeMillis();
-                searchCursorVisible = true;
-                return true;
-            }
-
-            // Normal typing (replaces selection if active)
-            char ch = keyToChar(keyCode, window);
-            if (ch != 0) {
-                deleteSearchSelection();
-                searchInputText = searchInputText.substring(0, searchCursor) + ch + searchInputText.substring(searchCursor);
-                searchCursor++;
-                triggerSearch(searchInputText);
                 searchLastBlinkTime = System.currentTimeMillis();
                 searchCursorVisible = true;
                 return true;
@@ -1844,19 +1870,6 @@ public class ClickGUI extends Screen {
             return true;
         }
 
-        // Hex character input
-        char ch = keyToHexChar(keyCode);
-        if (ch != 0) {
-            deleteHexSelection();
-            if (hexInputText.length() < 8) {
-                hexInputText = hexInputText.substring(0, hexCursor) + ch + hexInputText.substring(hexCursor);
-                hexCursor++;
-            }
-            applyHexInput();
-            resetCursorBlink();
-            return true;
-        }
-
         // Control keys
         switch (keyCode) {
             case GLFW.GLFW_KEY_BACKSPACE -> {
@@ -1920,16 +1933,6 @@ public class ClickGUI extends Screen {
     }
 
     // === Hex input helper methods ===
-
-    private static char keyToHexChar(int keyCode) {
-        if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
-            return (char)('0' + (keyCode - GLFW.GLFW_KEY_0));
-        }
-        if (keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_F) {
-            return (char)('A' + (keyCode - GLFW.GLFW_KEY_A));
-        }
-        return 0;
-    }
 
     public boolean hasHexSelection() {
         return hexInputActive && hexSelStart >= 0 && hexSelStart != hexSelEnd;
@@ -2247,55 +2250,6 @@ public class ClickGUI extends Screen {
 
     private boolean isSearchPagerVisible() {
         return searchResults.size() > SEARCH_PAGE_SIZE || searchHasMore;
-    }
-
-    private static char keyToChar(int keyCode, long window) {
-        boolean shift = GLFW.glfwGetKey(window, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
-                     || GLFW.glfwGetKey(window, GLFW.GLFW_KEY_RIGHT_SHIFT) == GLFW.GLFW_PRESS;
-        
-        if (keyCode >= GLFW.GLFW_KEY_A && keyCode <= GLFW.GLFW_KEY_Z) {
-            char base = (char) ('a' + (keyCode - GLFW.GLFW_KEY_A));
-            return shift ? Character.toUpperCase(base) : base;
-        }
-        if (keyCode >= GLFW.GLFW_KEY_0 && keyCode <= GLFW.GLFW_KEY_9) {
-            if (shift) {
-                switch (keyCode) {
-                    case GLFW.GLFW_KEY_1: return '!';
-                    case GLFW.GLFW_KEY_2: return '@';
-                    case GLFW.GLFW_KEY_3: return '#';
-                    case GLFW.GLFW_KEY_4: return '$';
-                    case GLFW.GLFW_KEY_5: return '%';
-                    case GLFW.GLFW_KEY_6: return '^';
-                    case GLFW.GLFW_KEY_7: return '&';
-                    case GLFW.GLFW_KEY_8: return '*';
-                    case GLFW.GLFW_KEY_9: return '(';
-                    case GLFW.GLFW_KEY_0: return ')';
-                }
-            }
-            return (char) ('0' + (keyCode - GLFW.GLFW_KEY_0));
-        }
-        if (keyCode == GLFW.GLFW_KEY_SPACE) return ' ';
-        if (keyCode == GLFW.GLFW_KEY_MINUS) return shift ? '_' : '-';
-        if (keyCode == GLFW.GLFW_KEY_EQUAL) return shift ? '+' : '=';
-        if (keyCode == GLFW.GLFW_KEY_LEFT_BRACKET) return shift ? '{' : '[';
-        if (keyCode == GLFW.GLFW_KEY_RIGHT_BRACKET) return shift ? '}' : ']';
-        if (keyCode == GLFW.GLFW_KEY_SEMICOLON) return shift ? ':' : ';';
-        if (keyCode == GLFW.GLFW_KEY_APOSTROPHE) return shift ? '"' : '\'';
-        if (keyCode == GLFW.GLFW_KEY_COMMA) return shift ? '<' : ',';
-        if (keyCode == GLFW.GLFW_KEY_PERIOD) return shift ? '>' : '.';
-        if (keyCode == GLFW.GLFW_KEY_SLASH) return shift ? '?' : '/';
-        if (keyCode == GLFW.GLFW_KEY_BACKSLASH) return shift ? '|' : '\\';
-        
-        if (keyCode >= GLFW.GLFW_KEY_KP_0 && keyCode <= GLFW.GLFW_KEY_KP_9) {
-            return (char) ('0' + (keyCode - GLFW.GLFW_KEY_KP_0));
-        }
-        if (keyCode == GLFW.GLFW_KEY_KP_DECIMAL) return '.';
-        if (keyCode == GLFW.GLFW_KEY_KP_DIVIDE) return '/';
-        if (keyCode == GLFW.GLFW_KEY_KP_MULTIPLY) return '*';
-        if (keyCode == GLFW.GLFW_KEY_KP_SUBTRACT) return '-';
-        if (keyCode == GLFW.GLFW_KEY_KP_ADD) return '+';
-
-        return 0;
     }
 
     private boolean hasSearchSelection() {
