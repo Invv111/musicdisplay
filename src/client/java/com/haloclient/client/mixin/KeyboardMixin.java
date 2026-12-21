@@ -1,6 +1,5 @@
 package com.haloclient.client.mixin;
 
-import com.haloclient.client.gui.HaloScreen;
 import com.haloclient.client.HaloClient;
 import com.haloclient.client.module.Module;
 import net.minecraft.client.KeyboardHandler;

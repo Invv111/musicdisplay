@@ -1,5 +1,7 @@
 package com.haloclient.client.render.font;
 
+import com.haloclient.client.compat.GlTexture;
+import com.haloclient.client.compat.TextureSetup;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.ResourceLocation;
 
@@ -13,6 +15,7 @@ import java.util.Map;
  */
 public class MsdfFontManager {
     private static final Map<String, MsdfFont> fonts = new HashMap<>();
+    private static final Map<String, GlTexture> atlases = new HashMap<>();
 
     /**
      * Gets (or lazily loads) an MSDF font by name.
@@ -28,16 +31,14 @@ public class MsdfFontManager {
         }
 
         try {
-            ResourceLocation imageId = ResourceLocation.fromNamespaceAndPath("halo", "fonts/msdf/" + name + ".png");
-            ResourceLocation jsonId = ResourceLocation.fromNamespaceAndPath("halo", "fonts/msdf/" + name + ".json");
+            ResourceLocation imageId = ResourceLocation.tryBuild("halo", "fonts/msdf/" + name + ".png");
+            ResourceLocation jsonId = ResourceLocation.tryBuild("halo", "fonts/msdf/" + name + ".json");
 
-            InputStream imageStream = Minecraft.getInstance().getResourceManager().open(imageId);
             InputStream jsonStream = Minecraft.getInstance().getResourceManager().open(jsonId);
 
-            MsdfFont font = new MsdfFont(imageStream, jsonStream, renderSize);
+            MsdfFont font = new MsdfFont(atlas(name, imageId), jsonStream, renderSize);
             fonts.put(key, font);
 
-            imageStream.close();
             jsonStream.close();
 
             System.out.println("[Halo/MSDF] Loaded MSDF font: " + name + " at size " + renderSize);
@@ -49,13 +50,15 @@ public class MsdfFontManager {
         }
     }
 
-    /**
-     * Frees all cached fonts.
-     */
-    public static void freeAll() {
-        for (MsdfFont font : fonts.values()) {
-            font.free();
+    /** One texture per font, shared by all sizes. */
+    private static TextureSetup atlas(String name, ResourceLocation id) throws java.io.IOException {
+        GlTexture texture = atlases.get(name);
+        if (texture == null) {
+            try (InputStream in = Minecraft.getInstance().getResourceManager().open(id)) {
+                texture = GlTexture.decode(in.readAllBytes(), false, 1);
+            }
+            atlases.put(name, texture);
         }
-        fonts.clear();
+        return texture.setup();
     }
 }

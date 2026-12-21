@@ -1,5 +1,6 @@
 package com.haloclient.client.gui.click;
 
+import com.haloclient.client.compat.GlGui;
 import com.google.gson.JsonObject;
 import com.haloclient.client.config.ConfigManager;
 import com.haloclient.client.render.*;
@@ -11,8 +12,8 @@ import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 
 public final class DetachedNextElement {
@@ -82,13 +83,13 @@ public final class DetachedNextElement {
         userScaleAnimation.run(dragging ? targetUserScale - 0.01f : targetUserScale);
         float totalScale = scale * userScaleAnimation.getValue();
 
-        var pose = new Matrix3x2f(graphics.pose());
+        var pose = GlGui.pose(graphics);
         pose.translate(centerX, centerY)
             .scale(totalScale, totalScale);
 
         float localX = -WIDTH / 2.0f;
         float localY = -HEIGHT / 2.0f;
-        var parentScissor = graphics.scissorStack.peek();
+        ScreenRectangle parentScissor = null; // Minecraft itself never clips here
 
         int r = (MusicDisplayOverlay.backgroundColor >> 16) & 0xFF;
         int g = (MusicDisplayOverlay.backgroundColor >> 8) & 0xFF;
@@ -97,7 +98,7 @@ public final class DetachedNextElement {
         int dynamicAlpha = (int) (maxAlpha * scale);
 
         if (MusicDisplayOverlay.getBackgroundType() == MusicDisplayOverlay.BackgroundType.LIQUID_GLASS) {
-            graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                     HaloRenderPipelines.LIQUID_GLASS,
                     textureSetup,
                     pose,
@@ -109,7 +110,7 @@ public final class DetachedNextElement {
                     parentScissor
             ));
         } else {
-            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -131,7 +132,7 @@ public final class DetachedNextElement {
 
         ImageManager.CachedImage nextAlbumArt = MusicDisplayOverlay.getAlbumArt(nextTrack.artworkPath());
         if (nextAlbumArt != null) {
-            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+            GlGui.submit(graphics, new ImageRenderState(
                     HaloRenderPipelines.IMAGE,
                     nextAlbumArt.textureSetup(),
                     pose,
@@ -144,7 +145,7 @@ public final class DetachedNextElement {
                     scissor
             ));
         } else {
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     pose,
                     nextArtX, nextArtY, nextArtSize, nextArtSize,
@@ -159,7 +160,7 @@ public final class DetachedNextElement {
         if (msdfArtistFont != null) {
             String trimmedNext = MusicDisplayOverlay.trimToWidthMsdf(msdfArtistFont, nextText, 142.0f, 6.0f);
             int textAlpha = (int) (((MusicDisplayOverlay.artistColor >> 24) & 0xFF) * scale);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     msdfArtistFont,
                     trimmedNext,
                     pose,
@@ -174,7 +175,7 @@ public final class DetachedNextElement {
         if (dragging) {
             float screenCenterX = screenWidth / 2.0f;
             float screenCenterY = screenHeight / 2.0f;
-            var screenPose = new Matrix3x2f(graphics.pose());
+            var screenPose = GlGui.pose(graphics);
 
             boolean isSnappedX = (relativeX == 0.5f);
             boolean isSnappedY = (relativeY == 0.5f);
@@ -182,7 +183,7 @@ public final class DetachedNextElement {
             int horizLineCol = isSnappedY ? ARGB.color(180, 29, 185, 84) : ARGB.color(100, 255, 255, 255);
 
             // Vertical center line
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     screenCenterX - 0.5f, 0.0f, 1.0f, screenHeight,
@@ -192,7 +193,7 @@ public final class DetachedNextElement {
             ));
 
             // Horizontal center line
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     0.0f, screenCenterY - 0.5f, screenWidth, 1.0f,

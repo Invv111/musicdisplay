@@ -1,15 +1,6 @@
-#version 330
+#version 330 core
 
-layout(std140) uniform DynamicTransforms {
-    mat4 ModelViewMat;
-    vec4 ColorModulator;
-    vec3 ModelOffset;
-    mat4 TextureMat;
-};
-
-layout(std140) uniform Projection {
-    mat4 ProjMat;
-};
+uniform mat4 ProjModelViewMat;
 
 in vec3 Position;
 in vec4 Color;
@@ -27,7 +18,7 @@ out vec4 vShadowProps;
 
 void main() {
     // Obliczamy finalną pozycję na ekranie we współrzędnych NDC (-1 do 1)
-    gl_Position = ProjMat * ModelViewMat * vec4(Position + ModelOffset, 1.0);
+    gl_Position = ProjModelViewMat * vec4(Position, 1.0);
 
     // FragCoord to lokalne UV prostokata dla zaokrągleń (0..1)
     FragCoord = UV0;
@@ -37,7 +28,7 @@ void main() {
     // niezależnie od rozdzielczości okna czy GUI Scale.
     TexCoord = gl_Position.xy * 0.5 + 0.5;
     
-    FragColor = Color * ColorModulator;
+    FragColor = Color;
     vCustomData = CustomData;
     vColor2 = Color2;
     vShadowProps = ShadowProps;

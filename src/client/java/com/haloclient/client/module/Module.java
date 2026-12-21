@@ -1,6 +1,5 @@
 package com.haloclient.client.module;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -58,7 +57,7 @@ public abstract class Module {
         setEnabled(!enabled);
     }
 
-    public void onRender(GuiGraphics graphics, DeltaTracker deltaTracker) {}
+    public void onRender(GuiGraphics graphics) {}
 
     protected void onEnable() {}
     protected void onDisable() {}

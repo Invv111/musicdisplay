@@ -1,14 +1,11 @@
 package com.haloclient.client.gui.click;
 
+import com.haloclient.client.compat.GlGui;
 import com.google.gson.JsonObject;
 import com.haloclient.client.config.ConfigManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
 import com.haloclient.client.render.CaptureManager;
 import com.haloclient.client.render.HaloRenderPipelines;
-import com.haloclient.client.render.FontRepository;
-import com.haloclient.client.render.NVGRenderer;
-import com.haloclient.client.render.NVGTextRenderer;
-import com.haloclient.client.render.NVGImageRenderer;
 import com.haloclient.client.render.animation.Animation;
 import com.haloclient.client.render.animation.Easing;
 import com.haloclient.client.render.renderstates.RoundedRectangleRenderState;
@@ -18,15 +15,14 @@ import net.minecraft.client.gui.screens.Screen;
 import com.haloclient.client.compat.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 import org.lwjgl.glfw.GLFW;
 import com.haloclient.client.compat.CharacterEvent;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
 import com.haloclient.client.render.ImageManager;
 import com.haloclient.client.render.renderstates.ImageRenderState;
-import com.haloclient.client.render.font.FontManager;
 import com.haloclient.client.render.font.HaloFontRenderState;
 import com.haloclient.client.render.font.MsdfFont;
 import com.haloclient.client.render.font.MsdfFontManager;
@@ -61,12 +57,6 @@ public class ClickGUI extends Screen {
     private static final String HOME_ICON = "\uE88A";
     private static final String SETTINGS_ICON = "\uE8B8";
 
-    private static NVGTextRenderer headerFont;
-    private static NVGTextRenderer checkboxFont;
-    private static NVGTextRenderer mediumFont;
-    private static NVGTextRenderer iconFont;
-    private static NVGTextRenderer fluidFont;
-    private static NVGImageRenderer spotifyLogo;
     private static ImageManager.CachedImage spotifyLogoImage;
 
     private boolean dragging;
@@ -138,7 +128,6 @@ public class ClickGUI extends Screen {
     }
     private final Animation filterIndicatorX = new Animation(Easing.EASE_OUT_CUBIC, 200);
     private final Animation filterIndicatorWidth = new Animation(Easing.EASE_OUT_CUBIC, 200);
-    private final Map<String, NVGImageRenderer> searchArtRenderers = new java.util.HashMap<>();
     private final Animation scaleAnimation = new Animation(Easing.EASE_OUT_CUBIC, 250);
     private final Animation popupScaleAnimation = new Animation(Easing.EASE_OUT_CUBIC, 200);
     public final Animation comboboxAnimation = new Animation(Easing.EASE_OUT_CUBIC, 150);
@@ -178,7 +167,6 @@ public class ClickGUI extends Screen {
         searchSelStart = -1;
         searchSelEnd = -1;
         searchResults.clear();
-        searchArtRenderers.clear();
         searchLoading = false;
         searchMessage = null;
         resetSearchPaging();
@@ -227,6 +215,12 @@ public class ClickGUI extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // Screen#render is not called: from 1.20.2 it would blur and darken the world first
+        renderMenu(graphics, mouseX, mouseY);
+        GlGui.flush(graphics);
+    }
+
+    private void renderMenu(GuiGraphics graphics, int mouseX, int mouseY) {
         if (dragging) {
             panelX = mouseX - dragOffsetX;
             panelY = mouseY - dragOffsetY;
@@ -242,7 +236,6 @@ public class ClickGUI extends Screen {
         float scale = scaleAnimation.getValue();
         if (scale <= 0.001f) {
             if (closing) {
-                super.render(graphics, mouseX, mouseY, delta);
                 return;
             }
             scale = 0.001f;
@@ -283,16 +276,16 @@ public class ClickGUI extends Screen {
 
         var textureSetup = CaptureManager.getCaptureTextureSetup();
         // Apply scale transform around the panel center
-        var pose = new Matrix3x2f(graphics.pose());
+        var pose = GlGui.pose(graphics);
         pose.translate(centerX, centerY)
             .scale(scale * guiScale, scale * guiScale)
             .translate(-centerX, -centerY);
-        var scissor = graphics.scissorStack.peek();
+        ScreenRectangle scissor = null; // Minecraft itself never clips here
 
         int alphaScale = (int)(165 * scale);
 
         // Draw blurred background rounded rect (Shadcn zinc-950 background)
-        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+        GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 pose,
@@ -309,7 +302,7 @@ public class ClickGUI extends Screen {
             float logoSize = 13.0f;
             float logoX = x + 8.0f;
             float logoY = y + 14.0f - logoSize / 2.0f;
-            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+            GlGui.submit(graphics, new ImageRenderState(
                     HaloRenderPipelines.IMAGE,
                     spotifyLogoImage.textureSetup(),
                     pose,
@@ -329,7 +322,7 @@ public class ClickGUI extends Screen {
         // Extract Header Title
         var headerFontM = MsdfFontManager.getFont("productsans-bold", 10.0f);
         if (headerFontM != null) {
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     headerFontM,
                     "Music Display v" + MOD_VERSION,
                     new Matrix3x2f(pose),
@@ -355,7 +348,7 @@ public class ClickGUI extends Screen {
 
             int popupAlphaScale = (int)(165 * scale * popupScale);
 
-            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     popupPose,
@@ -377,7 +370,7 @@ public class ClickGUI extends Screen {
             float lCX = x + PADDING;
             
             // 1. Extract left section card ("Main" + checkbox + show controls + music source)
-            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -391,7 +384,7 @@ public class ClickGUI extends Screen {
 
             // Extract hover highlights for individual controls inside the unified left card
              if (isHovered(mouseX, mouseY, lCX, y + 86.0f - 6.5f, cW, 13.0f)) {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -415,7 +408,7 @@ public class ClickGUI extends Screen {
             // 2. Extract right section card ("Settings" + 3 sliders + color picker)
             float colWidth = 103.0f;
             float rightColX = x + WIDTH - PADDING - colWidth;
-            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -429,7 +422,7 @@ public class ClickGUI extends Screen {
 
             // Extract hover highlights for individual controls inside the unified settings card
              if (isHovered(mouseX, mouseY, rightColX, y + 99.0f - 6.5f, colWidth, 13.0f)) {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -450,7 +443,7 @@ public class ClickGUI extends Screen {
                 float bloomY = y + 60.0f;
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             "Bloom",
                             new Matrix3x2f(pose),
@@ -461,7 +454,7 @@ public class ClickGUI extends Screen {
                             scissor
                     ));
                     
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             "Unavailable with Liquid Glass.",
                             new Matrix3x2f(pose),
@@ -489,7 +482,7 @@ public class ClickGUI extends Screen {
         float searchY = y + 7.5f;
         float searchW = 97.0f;
         float searchH = 14.0f;
-        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+        GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_BLUR,
                 textureSetup,
                 pose,
@@ -507,7 +500,7 @@ public class ClickGUI extends Screen {
         if (mediumFontM != null && materialIconFont != null) {
             int alphaInt = (int)(255 * scale);
             // Search icon (magnifying glass)
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     materialIconFont,
                     "\uE8B6",
                     new Matrix3x2f(pose),
@@ -544,7 +537,7 @@ public class ClickGUI extends Screen {
                 float selW = mediumFontM.getWidth(searchInputText.substring(selMin, selMax), 7.0f);
                 float selHighlightX = textLeft + beforeSelW;
 
-                graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                GlGui.submit(graphics, new RoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_RECT,
                         pose,
                         selHighlightX, searchY + 3.0f, selW, searchH - 6.0f,
@@ -555,7 +548,7 @@ public class ClickGUI extends Screen {
             }
 
             // Draw search text
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     mediumFontM,
                     dispText,
                     new Matrix3x2f(pose),
@@ -569,7 +562,7 @@ public class ClickGUI extends Screen {
             // Cursor blink
             if (searchInputActive && searchCursorVisible) {
                 float textW = mediumFontM.getWidth(searchInputText.substring(0, searchCursor), 7.0f);
-                graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                GlGui.submit(graphics, new RoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_RECT,
                         pose,
                         textLeft + textW, searchY + 3.0f, 1.0f, searchH - 6.0f,
@@ -588,7 +581,7 @@ public class ClickGUI extends Screen {
                 boolean clearHovered = isHovered(mouseX, mouseY, clearBtnX - 3.0f, clearBtnY - 3.0f, clearBtnW + 6.0f, clearBtnH + 6.0f);
                 int clearColor = clearHovered ? ARGB.color(alphaInt, 255, 255, 255) : ARGB.color(alphaInt, 161, 161, 170);
 
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         materialIconFont,
                         "\uE5CD", // 'close' icon
                         new Matrix3x2f(pose),
@@ -626,7 +619,7 @@ public class ClickGUI extends Screen {
                 int btnText = hovered ? ARGB.color(alphaScale, 250, 250, 250) : ARGB.color(alphaScale, 161, 161, 170);
 
                 // Button Background
-                graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                GlGui.submit(graphics, new RoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_RECT,
                         pose,
                         btnX, btnY, btnW, btnH,
@@ -635,7 +628,7 @@ public class ClickGUI extends Screen {
                         scissor
                 ));
                 if (hovered) {
-                    graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                    GlGui.submit(graphics, new RoundedRectangleRenderState(
                             HaloRenderPipelines.ROUNDED_RECT,
                             pose,
                             btnX, btnY, btnW, btnH,
@@ -648,7 +641,7 @@ public class ClickGUI extends Screen {
                 var statusFont = MsdfFontManager.getFont("productsans-semibold", 7.0f);
                 if (statusFont != null) {
                     float textW = statusFont.getWidth("Setup Spotify", 7.0f);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             statusFont,
                             "Setup Spotify",
                             new Matrix3x2f(pose),
@@ -673,7 +666,7 @@ public class ClickGUI extends Screen {
                 float filtersStartX = x + WIDTH - PADDING - totalFiltersW - 2.0f;
 
                 // Draw filter buttons background container (only behind the buttons)
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -687,7 +680,7 @@ public class ClickGUI extends Screen {
 
                 var labelFont = MsdfFontManager.getFont("productsans-medium", 6.0f);
                 if (labelFont != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             labelFont,
                             "Filters:",
                             new Matrix3x2f(pose),
@@ -722,7 +715,7 @@ public class ClickGUI extends Screen {
                 // Draw sliding active indicator background (green)
                 float indX = filterIndicatorX.getValue();
                 float indW = filterIndicatorWidth.getValue();
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -744,7 +737,7 @@ public class ClickGUI extends Screen {
                     
                     if (!active && hovered) {
                         int bgCol = ARGB.color((int)(185 * scale), 0, 0, 0);
-                        graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                        GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                                 HaloRenderPipelines.ROUNDED_BLUR,
                                 textureSetup,
                                 pose,
@@ -759,7 +752,7 @@ public class ClickGUI extends Screen {
                     
                     int txtCol = active ? ARGB.color((int)(255 * scale), 255, 255, 255) : ARGB.color((int)(200 * scale), 220, 220, 220);
                     float textW = filterFont.getWidth(f.getDisplayName(), 6.0f);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             filterFont,
                             f.getDisplayName(),
                             new Matrix3x2f(pose),
@@ -781,7 +774,7 @@ public class ClickGUI extends Screen {
                 var loadFont = MsdfFontManager.getFont("productsans-semibold", 7.0f);
                 if (loadFont != null) {
                     float textW = loadFont.getWidth("Loading...", 7.0f);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             loadFont,
                             "Loading...",
                             new Matrix3x2f(pose),
@@ -833,7 +826,7 @@ public class ClickGUI extends Screen {
 
                 // Draw the expanding/contracting arc using the custom SPINNER shader (perfectly smooth, anti-aliased, round-capped)
                 float quadSize = 16.0f;
-                graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                GlGui.submit(graphics, new RoundedRectangleRenderState(
                         HaloRenderPipelines.SPINNER,
                         pose,
                         circleX - quadSize / 2f, circleY - quadSize / 2f, quadSize, quadSize,
@@ -854,7 +847,7 @@ public class ClickGUI extends Screen {
                         msg = msg.substring(0, msg.length() - 4) + "...";
                     }
                     float textW = msgFont.getWidth(msg, 7.0f);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(msgFont, msg, new Matrix3x2f(pose), msgCenterX - textW / 2.0f, msgCenterY - msgFont.getHeight(7.0f) / 2.0f, 7.0f, ARGB.color(255, 161, 161, 170), scissor
+                    GlGui.submit(graphics, new HaloFontRenderState(msgFont, msg, new Matrix3x2f(pose), msgCenterX - textW / 2.0f, msgCenterY - msgFont.getHeight(7.0f) / 2.0f, 7.0f, ARGB.color(255, 161, 161, 170), scissor
                     ));
                 }
             } else {
@@ -876,7 +869,7 @@ public class ClickGUI extends Screen {
                     // Hover highlight
                     boolean itemHovered = isHovered(mouseX, mouseY, listX, itemY, listW, itemH);
                     if (itemHovered) {
-                        graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                        GlGui.submit(graphics, new RoundedRectangleRenderState(
                                 HaloRenderPipelines.ROUNDED_RECT,
                                 pose,
                                 listX, itemY, listW, itemH,
@@ -894,7 +887,7 @@ public class ClickGUI extends Screen {
                     if (!track.artworkUrl().isEmpty()) {
                         ImageManager.CachedImage artCached = ImageManager.fromUrl(track.artworkUrl());
                         if (artCached != null) {
-                            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+                            GlGui.submit(graphics, new ImageRenderState(
                                     HaloRenderPipelines.IMAGE,
                                     artCached.textureSetup(),
                                     pose,
@@ -906,7 +899,7 @@ public class ClickGUI extends Screen {
                                     scissor
                             ));
                         } else {
-                            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                            GlGui.submit(graphics, new RoundedRectangleRenderState(
                                     HaloRenderPipelines.ROUNDED_RECT,
                                     pose,
                                     artX, artY, artSize, artSize,
@@ -916,7 +909,7 @@ public class ClickGUI extends Screen {
                             ));
                         }
                     } else {
-                        graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                        GlGui.submit(graphics, new RoundedRectangleRenderState(
                                 HaloRenderPipelines.ROUNDED_RECT,
                                 pose,
                                 artX, artY, artSize, artSize,
@@ -943,7 +936,7 @@ public class ClickGUI extends Screen {
                         int titleColor = isCurrent ? ARGB.color(255, 29, 185, 84) : ARGB.color(255, 255, 255, 255);
 
                         // Title at the top
-                        graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                        GlGui.submit(graphics, new HaloFontRenderState(
                                 resultFont,
                                 track.title(),
                                 new Matrix3x2f(pose),
@@ -954,7 +947,7 @@ public class ClickGUI extends Screen {
                                 itemScissor
                         ));
                         // Artist at the bottom
-                        graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                        GlGui.submit(graphics, new HaloFontRenderState(
                                 resultFont,
                                 track.artist(),
                                 new Matrix3x2f(pose),
@@ -981,7 +974,7 @@ public class ClickGUI extends Screen {
                             boolean likeHovered = isHovered(mouseX, mouseY, likeX - 5.0f, itemY, likeBtnW + 10.0f, itemH);
                             int likeColor = track.liked() ? ARGB.color(255, 29, 185, 84) : (likeHovered ? ARGB.color(255, 255, 255, 255) : ARGB.color(255, 161, 161, 170));
 
-                            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                            GlGui.submit(graphics, new HaloFontRenderState(
                                     resultIconFont,
                                     track.liked() ? "D" : "D",
                                     new Matrix3x2f(pose),
@@ -993,7 +986,7 @@ public class ClickGUI extends Screen {
                             ));
                         }
 
-                        graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                        GlGui.submit(graphics, new HaloFontRenderState(
                                 resultIconFont,
                                 "B",
                                 new Matrix3x2f(pose),
@@ -1013,7 +1006,7 @@ public class ClickGUI extends Screen {
                     String pageText = (searchPage + 1) + " / " + searchPageCount() + (searchHasMore ? "+" : "");
                     if (searchLoadingMore && searchPage == searchPageCount() - 1) pageText += " ...";
                     float pageTextW = resultFont.getWidth(pageText, 6.0f);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             resultFont, pageText, new Matrix3x2f(pose),
                             pagerCenterX - pageTextW / 2.0f, pagerTextY, 6.0f,
                             ARGB.color(255, 161, 161, 170), scissor
@@ -1028,12 +1021,12 @@ public class ClickGUI extends Screen {
                     int disabledColor = ARGB.color(255, 70, 70, 75);
                     int idleColor = ARGB.color(255, 161, 161, 170);
                     int hoverColor = ARGB.color(255, 255, 255, 255);
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             resultFont, "<", new Matrix3x2f(pose),
                             prevX - resultFont.getWidth("<", 7.0f) / 2.0f, pagerY + SEARCH_PAGER_H / 2.0f - resultFont.getHeight(7.0f) / 2.0f, 7.0f,
                             !canPrev ? disabledColor : (prevHovered ? hoverColor : idleColor), scissor
                     ));
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             resultFont, ">", new Matrix3x2f(pose),
                             nextX - resultFont.getWidth(">", 7.0f) / 2.0f, pagerY + SEARCH_PAGER_H / 2.0f - resultFont.getHeight(7.0f) / 2.0f, 7.0f,
                             !canNext ? disabledColor : (nextHovered ? hoverColor : idleColor), scissor
@@ -1045,7 +1038,7 @@ public class ClickGUI extends Screen {
         if (searchInputText.isEmpty()) {
             var font = MsdfFontManager.getFont("productsans-medium", 6f);
             if (font != null) {
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         font,
                         "Main",
                         new Matrix3x2f(pose),
@@ -1058,7 +1051,7 @@ public class ClickGUI extends Screen {
             }
             float colWidth = 103.0f;
             if (font != null) {
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         font,
                         "Settings",
                         new Matrix3x2f(pose),
@@ -1071,11 +1064,10 @@ public class ClickGUI extends Screen {
             }
         }
         loadAssets();
-        super.render(graphics, mouseX, mouseY, delta);
     }
 
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    /** Called by MouseMixin: Screen#mouseScrolled got another parameter in 1.20.2. */
+    public boolean onScroll(double mouseX, double mouseY, double scrollY) {
         if (!searchInputText.isEmpty() && !searchResults.isEmpty() && scrollY != 0.0) {
             float x = resolvePanelX(this.width);
             float y = resolvePanelY(this.height);
@@ -1088,7 +1080,7 @@ public class ClickGUI extends Screen {
                 return true;
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return false;
     }
 
     @Override
@@ -1341,13 +1333,14 @@ public class ClickGUI extends Screen {
                     resetCursorBlink();
                     clearHexSelection();
                     // Position cursor based on click
-                    if (checkboxFont != null) {
-                        float hashW = checkboxFont.getStringWidth("#", 6.0f);
+                    MsdfFont hexFont = MsdfFontManager.getFont("productsans-semibold", 6.0f);
+                    if (hexFont != null) {
+                        float hashW = hexFont.getWidth("#", 6.0f);
                         float clickRelX = (float)mouseX - hexX - 4.0f - hashW;
                         if (clickRelX <= 0) {
                             hexCursor = 0;
                         } else {
-                            float textW = checkboxFont.getStringWidth(hexInputText, 6.0f);
+                            float textW = hexFont.getWidth(hexInputText, 6.0f);
                             if (textW > 0) {
                                 hexCursor = Math.round(clickRelX / textW * hexInputText.length());
                                 hexCursor = Math.max(0, Math.min(hexCursor, hexInputText.length()));
@@ -1620,10 +1613,6 @@ public class ClickGUI extends Screen {
         return super.mouseReleased(event.x(), event.y(), event.button());
     }
 
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-    }
-
     public boolean isInGameUi() {
         return true;
     }
@@ -1642,7 +1631,7 @@ public class ClickGUI extends Screen {
     public static void readConfig(JsonObject json) {
         panelX = ConfigManager.getFloat(json, "x", Float.NaN);
         panelY = ConfigManager.getFloat(json, "y", Float.NaN);
-        guiScale = Math.clamp(ConfigManager.getFloat(json, "scale", guiScale), 0.5f, 1.5f);
+        guiScale = net.minecraft.util.Mth.clamp(ConfigManager.getFloat(json, "scale", guiScale), 0.5f, 1.5f);
     }
 
     private static float resolvePanelX(int screenWidth) {
@@ -1650,14 +1639,14 @@ public class ClickGUI extends Screen {
             return (screenWidth - WIDTH) / 2.0f;
         }
         //Keep the panel reachable if a saved position is off-screen after a resolution change
-        return Math.clamp(panelX, 40.0f - WIDTH, screenWidth - 40.0f);
+        return net.minecraft.util.Mth.clamp(panelX, 40.0f - WIDTH, screenWidth - 40.0f);
     }
 
     private static float resolvePanelY(int screenHeight) {
         if (Float.isNaN(panelY)) {
             return (screenHeight - HEIGHT) / 2.0f;
         }
-        return Math.clamp(panelY, 0.0f, Math.max(0.0f, screenHeight - 40.0f));
+        return net.minecraft.util.Mth.clamp(panelY, 0.0f, Math.max(0.0f, screenHeight - 40.0f));
     }
 
     public static boolean isHovered(double mouseX, double mouseY, float x, float y, float width, float height) {
@@ -2103,63 +2092,12 @@ public class ClickGUI extends Screen {
     }
 
     private static void loadAssets() {
-        if (spotifyLogo == null) {
-            try {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "spotify-white-icon.png");
-                spotifyLogo = new NVGImageRenderer(
-                        Minecraft.getInstance().getResourceManager().open(id)
-                );
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load spotifyLogo: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
         if (spotifyLogoImage == null) {
             try {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "spotify-white-icon.png");
+                ResourceLocation id = ResourceLocation.tryBuild("halo", "spotify-white-icon.png");
                 spotifyLogoImage = ImageManager.fromIdentifier(id);
             } catch (Exception e) {
                 System.err.println("[ClickGUI] Failed to load spotifyLogoImage: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (headerFont == null) {
-            try {
-                headerFont = FontRepository.getFont("productsans-bold");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load headerFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (checkboxFont == null) {
-            try {
-                checkboxFont = FontRepository.getFont("productsans-semibold");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load checkboxFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (mediumFont == null) {
-            try {
-                mediumFont = FontRepository.getFont("productsans-medium");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load mediumFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (iconFont == null) {
-            try {
-                iconFont = FontRepository.getFont("materialicons-regular");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load iconFont: " + e.getMessage());
-                e.printStackTrace();
-            }
-        }
-        if (fluidFont == null) {
-            try {
-                fluidFont = FontRepository.getFont("Fluid-Regular");
-            } catch (Exception e) {
-                System.err.println("[ClickGUI] Failed to load fluidFont: " + e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -2183,7 +2121,6 @@ public class ClickGUI extends Screen {
     private void triggerSearch(String query) {
         if (query.isEmpty()) {
             searchResults.clear();
-            searchArtRenderers.clear();
             searchLoading = false;
             searchMessage = null;
             resetSearchPaging();

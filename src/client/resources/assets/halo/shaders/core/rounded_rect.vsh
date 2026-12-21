@@ -1,15 +1,6 @@
-#version 330
+#version 330 core
 
-layout(std140) uniform DynamicTransforms {
-    mat4 ModelViewMat;
-    vec4 ColorModulator;
-    vec3 ModelOffset;
-    mat4 TextureMat;
-};
-
-layout(std140) uniform Projection {
-    mat4 ProjMat;
-};
+uniform mat4 ProjModelViewMat;
 
 in vec3 Position;
 in vec4 Color;
@@ -27,7 +18,7 @@ out float borderThickness;
 out vec4 shadowProps;
 
 void main() {
-    gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
+    gl_Position = ProjModelViewMat * vec4(Position, 1.0);
     vertexColor = Color;
     vertexColor2 = Color2;
     texCoord = UV0;

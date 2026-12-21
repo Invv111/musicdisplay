@@ -1,14 +1,13 @@
 package com.haloclient.client.render.font;
 
 import com.haloclient.client.render.HaloRenderPipelines;
-import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.haloclient.client.compat.RenderPipeline;
+import com.haloclient.client.compat.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
+import com.haloclient.client.compat.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +15,6 @@ import org.jetbrains.annotations.Nullable;
 public record HaloFontRenderState(
     RenderPipeline pipeline,
     TextureSetup textureSetup,
-    HaloFont font,
     MsdfFont msdfFont,
     String text,
     Matrix3x2f pose,
@@ -28,38 +26,15 @@ public record HaloFontRenderState(
 ) implements GuiElementRenderState {
 
     /**
-     * Constructor for legacy HaloFont (STB bitmap font).
-     */
-    public HaloFontRenderState(HaloFont font, String text, Matrix3x2f pose, float x, float y, int color, @Nullable ScreenRectangle scissorArea) {
-        this(HaloRenderPipelines.FONT, font.getTextureSetup(), font, null, text, pose, x, y, 0, color, scissorArea, getBoundsLegacy(x, y, text, font, pose, scissorArea));
-    }
-
-    /**
      * Constructor for MSDF font — crisp text at any scale.
      */
     public HaloFontRenderState(MsdfFont msdfFont, String text, Matrix3x2f pose, float x, float y, float size, int color, @Nullable ScreenRectangle scissorArea) {
-        this(HaloRenderPipelines.MSDF_FONT, msdfFont.getTextureSetup(), null, msdfFont, text, pose, x, y, size, color, scissorArea, getBoundsMsdf(x, y, text, msdfFont, size, pose, scissorArea));
+        this(HaloRenderPipelines.MSDF_FONT, msdfFont.getTextureSetup(), msdfFont, text, pose, x, y, size, color, scissorArea, getBoundsMsdf(x, y, text, msdfFont, size, pose, scissorArea));
     }
 
     @Override
-    public void buildVertices(VertexConsumer vertexConsumer, float z) {
-        com.haloclient.client.compat.GuiZ.z = z;
-        HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
-        if (msdfFont != null) {
-            // MSDF rendering path
-            msdfFont.drawString(vertexConsumer, hv, pose, text, x, y, size, color);
-        } else if (font != null) {
-            // Legacy STB bitmap rendering path
-            font.drawString(vertexConsumer, hv, pose, text, x, y, color);
-        }
-    }
-
-    @Nullable
-    private static ScreenRectangle getBoundsLegacy(float x, float y, String text, HaloFont font, Matrix3x2f pose, @Nullable ScreenRectangle scissorArea) {
-        float width = font.getWidth(text);
-        float height = font.getHeight();
-        ScreenRectangle bounds = (new ScreenRectangle((int)x, (int)y, (int)width, (int)height)).transformMaxBounds(pose);
-        return scissorArea != null ? scissorArea.intersection(bounds) : bounds;
+    public void buildVertices(final VertexConsumer vertexConsumer) {
+        msdfFont.drawString(vertexConsumer, pose, text, x, y, size, color);
     }
 
     @Nullable
@@ -72,7 +47,7 @@ public record HaloFontRenderState(
 
     @Override public RenderPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
-    @Override public Matrix3x2f pose() { return pose; }
+    
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }
     @Nullable @Override public ScreenRectangle bounds() { return bounds; }
 }

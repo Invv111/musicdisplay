@@ -1,6 +1,4 @@
-#version 150
-
-#moj_import <halo:common.glsl>
+#version 330 core
 
 in vec2 FragCoord;
 in vec2 TexCoord;

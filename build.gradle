@@ -1,7 +1,6 @@
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 	id 'maven-publish'
-	id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
 
 version = project.mod_version
@@ -27,7 +26,6 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
-	accessWidenerPath = file("src/client/resources/halo.accesswidener")
 
 	mods {
 		"halo" {
@@ -36,11 +34,6 @@ loom {
 		}
 	}
 
-}
-def lwjglVersion = "3.3.3"
-configurations {
-	shadow
-	implementation.extendsFrom shadow
 }
 
 dependencies {
@@ -51,17 +44,7 @@ dependencies {
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-windows"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-windows"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos-arm64"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-macos-arm64"
-	shadow "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-linux"
-	include "org.lwjgl:lwjgl-nanovg:${lwjglVersion}:natives-linux"
-	shadow "com.github.LabyStudio:java-spotify-api:+"
+	implementation "com.github.LabyStudio:java-spotify-api:+"
 	include "com.github.LabyStudio:java-spotify-api:+"
 }
 
@@ -75,7 +58,7 @@ tasks.withType(ProcessResources).configureEach {
 }
 
 tasks.withType(JavaCompile).configureEach {
-	it.options.release = 21
+	it.options.release = 17
 	it.options.compilerArgs += ["-Xmaxerrs", "2000"]
 }
 
@@ -85,8 +68,8 @@ java {
 	// If you remove this line, sources will not be generated.
 	withSourcesJar()
 
-	sourceCompatibility = JavaVersion.VERSION_21
-	targetCompatibility = JavaVersion.VERSION_21
+	sourceCompatibility = JavaVersion.VERSION_17
+	targetCompatibility = JavaVersion.VERSION_17
 }
 
 jar {

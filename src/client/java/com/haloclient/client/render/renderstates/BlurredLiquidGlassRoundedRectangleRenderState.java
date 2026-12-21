@@ -1,13 +1,12 @@
 package com.haloclient.client.render.renderstates;
 
-import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.haloclient.client.compat.RenderPipeline;
+import com.haloclient.client.compat.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
+import com.haloclient.client.compat.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -71,25 +70,23 @@ public record BlurredLiquidGlassRoundedRectangleRenderState(
     }
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
-        com.haloclient.client.compat.GuiZ.z = z;
-        HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
+    public void buildVertices(final VertexConsumer vertexConsumer) {
         float renderX = x - bloom;
         float renderY = y - bloom;
         float renderX1 = x + width + bloom;
         float renderY1 = y + height + bloom;
 
-        addVertex(vertexConsumer, hv, renderX, renderY, 0.0f, 0.0f); // TL
-        addVertex(vertexConsumer, hv, renderX, renderY1, 0.0f, 1.0f); // BL
-        addVertex(vertexConsumer, hv, renderX1, renderY1, 1.0f, 1.0f); // BR
-        addVertex(vertexConsumer, hv, renderX1, renderY, 1.0f, 0.0f); // TR
+        addVertex(vertexConsumer, renderX, renderY, 0.0f, 0.0f); // TL
+        addVertex(vertexConsumer, renderX, renderY1, 0.0f, 1.0f); // BL
+        addVertex(vertexConsumer, renderX1, renderY1, 1.0f, 1.0f); // BR
+        addVertex(vertexConsumer, renderX1, renderY, 1.0f, 0.0f); // TR
     }
 
-    private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
-        hv.setCustomData(width, height, radius, borderThickness);
-        hv.setColor2(color2);
-        hv.setShadowProps(blurStrength, bloom, gradientAngle, cornerMask);
+    private void addVertex(VertexConsumer v, float vx, float vy, float u, float vCoord) {
+        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.setCustomData(width, height, radius, borderThickness);
+        v.setColor2(color2);
+        v.setShadowProps(blurStrength, bloom, gradientAngle, cornerMask);
     }
 
     @Nullable
@@ -100,7 +97,7 @@ public record BlurredLiquidGlassRoundedRectangleRenderState(
 
     @Override public RenderPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
-    @Override public Matrix3x2f pose() { return pose; }
+    
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }
     @Nullable @Override public ScreenRectangle bounds() { return bounds; }
 }

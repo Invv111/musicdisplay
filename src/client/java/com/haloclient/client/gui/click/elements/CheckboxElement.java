@@ -1,14 +1,15 @@
 package com.haloclient.client.gui.click.elements;
 
+import com.haloclient.client.compat.GlGui;
 import com.haloclient.client.gui.click.ClickGUI;
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.font.HaloFontRenderState;
 import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,7 +37,7 @@ public class CheckboxElement {
         if (extractPass) {
             if (graphics != null && pose != null && textureSetup != null) {
                 // Card background
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -58,7 +59,7 @@ public class CheckboxElement {
                     trackColor = lerpColor(cFrom, cTo, animProgress);
                 }
                 
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -73,7 +74,7 @@ public class CheckboxElement {
                 // Text
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             label,
                             new Matrix3x2f(pose),
@@ -88,7 +89,7 @@ public class CheckboxElement {
                 float knobX = rx + 1.0f + animProgress * (trackW - knobSize - 2.0f);
                 float knobY = ry + 1.0f;
                 int knobColor = disabled ? ARGB.color(255, 80, 80, 80) : ARGB.color(255, 255, 255, 255);
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -131,7 +132,7 @@ public class CheckboxElement {
                     trackColor = lerpColor(cFrom, cTo, animProgress);
                 }
                 
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -146,7 +147,7 @@ public class CheckboxElement {
                 // Text
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             label,
                             new Matrix3x2f(pose),
@@ -161,7 +162,7 @@ public class CheckboxElement {
                 float knobX = rx + 1.0f + animProgress * (trackW - knobSize - 2.0f);
                 float knobY = ry + 1.0f;
                 int knobColor = disabled ? ARGB.color(255, 80, 80, 80) : ARGB.color(255, 255, 255, 255);
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,

@@ -4,14 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.TextureFormat;
-import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.VertexConsumer;
+import com.haloclient.client.compat.TextureSetup;
 import org.joml.Matrix3x2f;
 
 import java.io.InputStream;
@@ -28,8 +22,6 @@ import java.util.Map;
  */
 public class MsdfFont {
 
-    private final GpuTexture texture;
-    private final GpuTextureView view;
     private final TextureSetup textureSetup;
 
     private final int atlasWidth;
@@ -77,11 +69,11 @@ public class MsdfFont {
     /**
      * Creates an MsdfFont from an atlas image stream and a JSON metrics stream.
      *
-     * @param imageStream  PNG atlas image (MSDF, 3+ channels)
+     * @param atlasTexture the uploaded atlas image (MSDF, 3+ channels)
      * @param jsonStream   JSON glyph metrics from msdf-atlas-gen
      * @param renderSize   the desired rendering size in pixels (used for scaling em→px)
      */
-    public MsdfFont(InputStream imageStream, InputStream jsonStream, float renderSize) throws Exception {
+    public MsdfFont(TextureSetup atlasTexture, InputStream jsonStream, float renderSize) throws Exception {
         // Parse JSON metrics
         JsonObject root = JsonParser.parseReader(new InputStreamReader(jsonStream, StandardCharsets.UTF_8)).getAsJsonObject();
 
@@ -137,51 +129,15 @@ public class MsdfFont {
         }
 
         // Load the atlas PNG image
-        NativeImage image = NativeImage.read(imageStream);
-        int imgW = image.getWidth();
-        int imgH = image.getHeight();
 
-        this.texture = RenderSystem.getDevice().createTexture(
-                "MSDF Font Atlas",
-                GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_TEXTURE_BINDING,
-                TextureFormat.RGBA8,
-                imgW, imgH, 1, 1
-        );
-        this.view = RenderSystem.getDevice().createTextureView(texture);
-
-        // Upload image data to GPU
-        ByteBuffer pixels = ByteBuffer.allocateDirect(imgW * imgH * 4);
-        for (int py = 0; py < imgH; py++) {
-            for (int px = 0; px < imgW; px++) {
-                int rgba = image.getPixel(px, py);
-                // NativeImage.getPixel returns ABGR format
-                int a = (rgba >> 24) & 0xFF;
-                int b = (rgba >> 16) & 0xFF;
-                int g = (rgba >> 8) & 0xFF;
-                int r = rgba & 0xFF;
-                pixels.put((byte) r);
-                pixels.put((byte) g);
-                pixels.put((byte) b);
-                pixels.put((byte) a);
-            }
-        }
-        pixels.flip();
-
-        var encoder = RenderSystem.getDevice().createCommandEncoder();
-        encoder.writeToTexture(texture, pixels.asIntBuffer(), NativeImage.Format.RGBA, 0, 0, 0, 0, imgW, imgH);
-        image.close();
-
-        // 1.21.10 has no sampler objects: filtering and wrapping are set on the texture
-        texture.setAddressMode(com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE);
-        texture.setTextureFilter(com.mojang.blaze3d.textures.FilterMode.LINEAR, false);
-        this.textureSetup = TextureSetup.singleTexture(view);
+        this.textureSetup = atlasTexture;
     }
 
     /**
      * Draws a string using MSDF quads. Each glyph emits a quad with UV from the atlas
      * and pxRange passed via CustomData.x for the shader.
      */
-    public void drawString(VertexConsumer buffer, HaloVertexConsumer hv, Matrix3x2f pose,
+    public void drawString(VertexConsumer buffer, Matrix3x2f pose,
                            String text, float x, float y, float size, int color) {
         float scale = size / fontSize;
         float cursorX = x;
@@ -217,22 +173,22 @@ public class MsdfFont {
                 float pxRange = distanceRange;
 
                 // Emit quad (4 vertices, QUADS mode)
-                addVertex(buffer, hv, pose, qx0, qy0, u0, v0, color, pxRange);
-                addVertex(buffer, hv, pose, qx0, qy1, u0, v1, color, pxRange);
-                addVertex(buffer, hv, pose, qx1, qy1, u1, v1, color, pxRange);
-                addVertex(buffer, hv, pose, qx1, qy0, u1, v0, color, pxRange);
+                addVertex(buffer, pose, qx0, qy0, u0, v0, color, pxRange);
+                addVertex(buffer, pose, qx0, qy1, u0, v1, color, pxRange);
+                addVertex(buffer, pose, qx1, qy1, u1, v1, color, pxRange);
+                addVertex(buffer, pose, qx1, qy0, u1, v0, color, pxRange);
             }
 
             cursorX += glyph.advance * size;
         }
     }
 
-    private void addVertex(VertexConsumer v, HaloVertexConsumer hv, Matrix3x2f pose,
+    private void addVertex(VertexConsumer v, Matrix3x2f pose,
                            float vx, float vy, float u, float vCoord, int color, float pxRange) {
-        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(color).setUv(u, vCoord);
-        hv.setCustomData(pxRange, 0, 0, 0); // pxRange passed to shader via CustomData.x
-        hv.setColor2(0);
-        hv.setShadowProps(0, 0, 0, 0);
+        v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
+        v.setCustomData(pxRange, 0, 0, 0); // pxRange passed to shader via CustomData.x
+        v.setColor2(0);
+        v.setShadowProps(0, 0, 0, 0);
     }
 
     /**
@@ -271,8 +227,4 @@ public class MsdfFont {
         return textureSetup;
     }
 
-    public void free() {
-        view.close();
-        texture.close();
-    }
 }

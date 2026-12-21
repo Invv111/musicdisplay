@@ -1,13 +1,12 @@
 package com.haloclient.client.render.renderstates;
 
-import com.haloclient.client.render.HaloVertexConsumer;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.haloclient.client.compat.RenderPipeline;
+import com.haloclient.client.compat.VertexConsumer;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.GuiElementRenderState;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
+import com.haloclient.client.compat.GuiElementRenderState;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -249,9 +248,7 @@ public record ImageRenderState(
     // ============================================
 
     @Override
-    public void buildVertices(final VertexConsumer vertexConsumer, float z) {
-        com.haloclient.client.compat.GuiZ.z = z;
-        HaloVertexConsumer hv = (HaloVertexConsumer) vertexConsumer;
+    public void buildVertices(final VertexConsumer vertexConsumer) {
 
         float x0 = x;
         float y0 = y;
@@ -259,20 +256,20 @@ public record ImageRenderState(
         float y1 = y + height;
 
         // Quad: TL → BL → BR → TR (zgodny z innymi RenderState)
-        addVertex(vertexConsumer, hv, x0, y0, 0.0f, 0.0f); // TL
-        addVertex(vertexConsumer, hv, x0, y1, 0.0f, 1.0f); // BL
-        addVertex(vertexConsumer, hv, x1, y1, 1.0f, 1.0f); // BR
-        addVertex(vertexConsumer, hv, x1, y0, 1.0f, 0.0f); // TR
+        addVertex(vertexConsumer, x0, y0, 0.0f, 0.0f); // TL
+        addVertex(vertexConsumer, x0, y1, 0.0f, 1.0f); // BL
+        addVertex(vertexConsumer, x1, y1, 1.0f, 1.0f); // BR
+        addVertex(vertexConsumer, x1, y0, 1.0f, 0.0f); // TR
     }
 
-    private void addVertex(VertexConsumer v, HaloVertexConsumer hv, float vx, float vy, float u, float vCoord) {
-        v.addVertexWith2DPose(pose, vx, vy, com.haloclient.client.compat.GuiZ.z).setColor(tintColor).setUv(u, vCoord);
+    private void addVertex(VertexConsumer v, float vx, float vy, float u, float vCoord) {
+        v.addVertexWith2DPose(pose, vx, vy).setColor(tintColor).setUv(u, vCoord);
         // CustomData: [rectWidth, rectHeight, radius, 0]
-        hv.setCustomData(width, height, radius, 0.0f);
+        v.setCustomData(width, height, radius, 0.0f);
         // Color2: unused
-        hv.setColor2(0);
+        v.setColor2(0);
         // ShadowProps: [uMin, vMin, uMax, vMax] - zakres UV dla croppowania
-        hv.setShadowProps(uMin, vMin, uMax, vMax);
+        v.setShadowProps(uMin, vMin, uMax, vMax);
     }
 
     // ============================================
@@ -287,7 +284,7 @@ public record ImageRenderState(
 
     @Override public RenderPipeline pipeline() { return pipeline; }
     @Override public TextureSetup textureSetup() { return textureSetup; }
-    @Override public Matrix3x2f pose() { return pose; }
+    
     @Nullable @Override public ScreenRectangle scissorArea() { return scissorArea; }
     @Nullable @Override public ScreenRectangle bounds() { return bounds; }
 }

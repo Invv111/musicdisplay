@@ -1,11 +1,9 @@
 package com.haloclient.client;
 
 import com.haloclient.client.config.ConfigManager;
-import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.util.FrameClock;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphics;
 
 import com.haloclient.client.module.ModuleManager;
@@ -29,7 +27,6 @@ public class HaloClient implements ClientModInitializer {
         INSTANCE = this;
         // registers the category too: 1.21.6-1.21.8 crash in the Controls screen on an unknown category
         net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(openClickGuiKey);
-        HaloRenderPipelines.init();
         moduleManager = new ModuleManager();
         ConfigManager.load(moduleManager);
         com.haloclient.client.gui.click.SpotifyManager.getInstance().load();
@@ -64,15 +61,16 @@ public class HaloClient implements ClientModInitializer {
         return moduleManager;
     }
 
-    public static void renderModules(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void renderModules(GuiGraphics graphics) {
         FrameClock.update();
 
         if (INSTANCE != null && INSTANCE.moduleManager != null) {
             INSTANCE.moduleManager.getModules().stream()
                     .filter(com.haloclient.client.module.Module::isEnabled)
-                    .forEach(m -> m.onRender(graphics, deltaTracker));
+                    .forEach(m -> m.onRender(graphics));
         }
 
         com.haloclient.client.gui.click.HttpNotificationManager.render(graphics);
+        com.haloclient.client.compat.GlGui.flush(graphics);
     }
 }

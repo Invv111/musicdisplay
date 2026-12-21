@@ -1,22 +1,14 @@
 {
 	"required": true,
 	"package": "com.haloclient.client.mixin",
-	"compatibilityLevel": "JAVA_25",
+	"compatibilityLevel": "JAVA_17",
 	"client": [
-		"VertexConsumerMixin",
-		"BufferBuilderMixin",
 		"GuiMixin",
 		"GameRendererMixin",
 		"KeyboardMixin",
-		"EntityRendererMixin",
-		"SharedConstantsMixin",
-		"MouseMixin",
-		"OptionsMixin"
+		"MouseMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
-	},
-	"overwrites": {
-		"requireAnnotations": true
 	}
 }

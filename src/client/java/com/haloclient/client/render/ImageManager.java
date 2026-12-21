@@ -1,17 +1,9 @@
 package com.haloclient.client.render;
 
-import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.GpuTexture;
-import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.TextureFormat;
-import com.mojang.blaze3d.textures.AddressMode;
-import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.GlTexture;
+import com.haloclient.client.compat.TextureSetup;
 import net.minecraft.resources.ResourceLocation;
-import org.lwjgl.BufferUtils;
-import org.lwjgl.stb.STBImage;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -19,7 +11,6 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
-import java.nio.ByteBuffer;
 import java.time.Duration;
 import java.util.Map;
 import java.util.OptionalDouble;
@@ -57,8 +48,7 @@ public class ImageManager {
         TextureSetup textureSetup,
         int width,
         int height,
-        GpuTexture gpuTexture,
-        GpuTextureView gpuTextureView
+        GlTexture texture
     ) {
         public float aspectRatio() {
             return (float) width / (float) height;
@@ -73,7 +63,7 @@ public class ImageManager {
 
     /**
      * Ładuje obraz z zasobów Minecraft na podstawie ResourceLocation.
-     * Np. fromIdentifier(ResourceLocation.fromNamespaceAndPath("halo", "icon.png"))
+     * Np. fromIdentifier(ResourceLocation.tryBuild("halo", "icon.png"))
      * szuka pliku w assets/halo/icon.png
      *
      * @param id ResourceLocation zasobu (np. "halo:icon.png")
@@ -86,7 +76,7 @@ public class ImageManager {
 
         try {
             // Pełna ścieżka do zasobu w assets/<namespace>/textures/<path>
-            ResourceLocation texturePath = ResourceLocation.fromNamespaceAndPath(id.getNamespace(), "textures/" + id.getPath());
+            ResourceLocation texturePath = ResourceLocation.tryBuild(id.getNamespace(), "textures/" + id.getPath());
             var resourceOpt = Minecraft.getInstance().getResourceManager().getResource(texturePath);
 
             if (resourceOpt.isEmpty()) {
@@ -218,126 +208,16 @@ public class ImageManager {
     // === UPLOAD NA GPU (RDZEŃ) ===
     // ==============================
 
-    /**
-     * Dekoduje obraz z surowych bajtów przez STBImage i uploaduje na GPU
-     * z pełnym łańcuchem mipmap dla ostrego renderowania przy każdej skali.
-     */
+    /** Decodes the image and uploads it with mipmaps, so it stays sharp at every size. Null if it is not usable. */
     private static CachedImage uploadFromBytes(String context, byte[] data) {
-        // Dekoduj obraz przez STBImage
-        ByteBuffer inputBuffer = BufferUtils.createByteBuffer(data.length);
-        inputBuffer.put(data);
-        inputBuffer.flip();
-
-        int[] wArr = new int[1], hArr = new int[1], channelsArr = new int[1];
-        ByteBuffer pixels = STBImage.stbi_load_from_memory(inputBuffer, wArr, hArr, channelsArr, 4);
-
-        if (pixels == null) {
-            System.err.println("[ImageManager] STBImage nie mógł zdekodować obrazu [" + context + "]: " + STBImage.stbi_failure_reason());
+        try {
+            GlTexture texture = GlTexture.decode(data, true, 16); // smaller ones are placeholders
+            return new CachedImage(texture.setup(), texture.width(), texture.height(), texture);
+        } catch (IOException e) {
+            System.err.println("[ImageManager] " + context + ": " + e.getMessage());
             return null;
         }
-
-        int w = wArr[0];
-        int h = hArr[0];
-
-        if (w < 16 || h < 16) {
-            STBImage.stbi_image_free(pixels);
-            System.err.println("[ImageManager] Za małe wymiary obrazu (placeholder/błąd): " + w + "x" + h);
-            return null;
-        }
-
-        // Oblicz liczbę mip levels (pełny łańcuch aż do 1x1)
-        int mipLevels = calculateMipLevels(w, h);
-
-        // Tworzymy GPU texture Z MIPMAPAMI
-        GpuTexture gpuTexture = RenderSystem.getDevice().createTexture(
-                "Halo Image",
-                GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_COPY_SRC | GpuTexture.USAGE_TEXTURE_BINDING,
-                TextureFormat.RGBA8,
-                w, h, 1, mipLevels
-        );
-
-        GpuTextureView gpuView = RenderSystem.getDevice().createTextureView(gpuTexture);
-        var encoder = RenderSystem.getDevice().createCommandEncoder();
-
-        // Upload mip level 0 (pełna rozdzielczość)
-        encoder.writeToTexture(gpuTexture, pixels.asIntBuffer(), NativeImage.Format.RGBA, 0, 0, 0, 0, w, h);
-
-        // Generuj i uploaduj kolejne mip levels (box filter na CPU)
-        ByteBuffer currentMip = pixels;
-        int mipW = w, mipH = h;
-
-        for (int level = 1; level < mipLevels; level++) {
-            int newW = Math.max(1, mipW / 2);
-            int newH = Math.max(1, mipH / 2);
-
-            ByteBuffer nextMip = downsampleMip(currentMip, mipW, mipH, newW, newH);
-            encoder.writeToTexture(gpuTexture, nextMip.asIntBuffer(), NativeImage.Format.RGBA, level, 0, 0, 0, newW, newH);
-
-            // Zwolnij poprzedni mip (ale nie oryginalne pixels - to zwalniamy na końcu)
-            if (level > 1) {
-                org.lwjgl.system.MemoryUtil.memFree(currentMip);
-            }
-            currentMip = nextMip;
-            mipW = newW;
-            mipH = newH;
-        }
-
-        // Zwolnij ostatni wygenerowany mip i oryginalne pixels
-        if (mipLevels > 1) {
-            org.lwjgl.system.MemoryUtil.memFree(currentMip);
-        }
-        STBImage.stbi_image_free(pixels);
-
-        // 1.21.10 has no sampler objects: filtering, wrapping and mipmaps are set on the texture
-        gpuTexture.setAddressMode(AddressMode.CLAMP_TO_EDGE);
-        gpuTexture.setTextureFilter(FilterMode.LINEAR, mipLevels > 1);
-        TextureSetup textureSetup = TextureSetup.singleTexture(gpuView);
-
-        return new CachedImage(textureSetup, w, h, gpuTexture, gpuView);
     }
-
-    /**
-     * Oblicza liczbę mip levels dla danego rozmiaru tekstury.
-     */
-    private static int calculateMipLevels(int w, int h) {
-        return (int) (Math.floor(Math.log(Math.min(w, h)) / Math.log(2))) + 1;
-    }
-
-    /**
-     * Downscale o połowę za pomocą box filtra (średnia 2x2 pikseli).
-     * Daje najlepszą jakość mipmapowania dla ostrych krawędzi (np. loga).
-     */
-    private static ByteBuffer downsampleMip(ByteBuffer src, int srcW, int srcH, int dstW, int dstH) {
-        ByteBuffer dst = org.lwjgl.system.MemoryUtil.memAlloc(dstW * dstH * 4);
-
-        for (int y = 0; y < dstH; y++) {
-            for (int x = 0; x < dstW; x++) {
-                int sx = x * 2;
-                int sy = y * 2;
-
-                for (int c = 0; c < 4; c++) {
-                    int sum = 0;
-                    int count = 0;
-
-                    for (int oy = 0; oy < 2 && sy + oy < srcH; oy++) {
-                        for (int ox = 0; ox < 2 && sx + ox < srcW; ox++) {
-                            sum += Byte.toUnsignedInt(src.get(((sy + oy) * srcW + (sx + ox)) * 4 + c));
-                            count++;
-                        }
-                    }
-
-                    dst.put((byte) (sum / count));
-                }
-            }
-        }
-
-        dst.flip();
-        return dst;
-    }
-
-    // ==============================
-    // === ZARZĄDZANIE PAMIĘCIĄ ===
-    // ==============================
 
     /**
      * Usuwa pojedynczy obraz z cache i zwalnia zasoby GPU.
@@ -345,8 +225,7 @@ public class ImageManager {
     public static void evict(String key) {
         CachedImage removed = CACHE.remove(key);
         if (removed != null) {
-            removed.gpuTextureView().close();
-            removed.gpuTexture().close();
+            removed.texture().close();
         }
     }
 
@@ -355,8 +234,7 @@ public class ImageManager {
      */
     public static void cleanup() {
         for (CachedImage img : CACHE.values()) {
-            img.gpuTextureView().close();
-            img.gpuTexture().close();
+            img.texture().close();
         }
         CACHE.clear();
         PENDING_DOWNLOADS.clear();

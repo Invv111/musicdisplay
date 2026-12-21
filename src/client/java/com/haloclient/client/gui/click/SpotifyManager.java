@@ -820,6 +820,11 @@ public final class SpotifyManager {
                 """;
     }
 
+    /** The reason can contain text from the address of the page. */
+    private static String escapeHtml(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'", "&#39;");
+    }
+
     private String getErrorHtml(String reason) {
         return """
                 <!DOCTYPE html>
@@ -843,7 +848,7 @@ public final class SpotifyManager {
                         </div>
                         <h2 class="text-xl font-bold tracking-tight text-white mb-2">Authorization Failed</h2>
                         <p class="text-sm text-zinc-400 mb-6 leading-relaxed">
-                            """ + reason + """
+                            """ + escapeHtml(reason) + """
                         </p>
                         <a href="/setup" class="inline-block w-full py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold rounded-md transition duration-200">
                             Try Again

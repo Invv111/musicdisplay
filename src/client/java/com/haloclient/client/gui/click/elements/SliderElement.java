@@ -1,14 +1,15 @@
 package com.haloclient.client.gui.click.elements;
 
+import com.haloclient.client.compat.GlGui;
 import com.haloclient.client.gui.click.ClickGUI;
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.font.HaloFontRenderState;
 import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -41,7 +42,7 @@ public class SliderElement {
         if (extractPass) {
             if (graphics != null && pose != null && textureSetup != null) {
                 // Card background
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -54,7 +55,7 @@ public class SliderElement {
                 ));
 
                 // Draw track (Zinc 800)
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -68,7 +69,7 @@ public class SliderElement {
 
                 // Draw fill (White)
                 if (fillWidth > 0) {
-                    graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                    GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                             HaloRenderPipelines.ROUNDED_BLUR,
                             textureSetup,
                             pose,
@@ -82,7 +83,7 @@ public class SliderElement {
                 }
 
                 // Draw knob (White circle)
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -97,7 +98,7 @@ public class SliderElement {
                 // Label Text
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             label,
                             new Matrix3x2f(pose),
@@ -112,7 +113,7 @@ public class SliderElement {
                 // Value Text
                 var valueFont = MsdfFontManager.getFont("productsans-semibold", 5.5f);
                 if (valueFont != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             valueFont,
                             valueText,
                             new Matrix3x2f(pose),
@@ -150,7 +151,7 @@ public class SliderElement {
         if (extractPass) {
             if (graphics != null && pose != null && textureSetup != null) {
                 // Draw track (Zinc 800)
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -164,7 +165,7 @@ public class SliderElement {
 
                 // Draw fill (White)
                 if (fillWidth > 0) {
-                    graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                    GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                             HaloRenderPipelines.ROUNDED_BLUR,
                             textureSetup,
                             pose,
@@ -178,7 +179,7 @@ public class SliderElement {
                 }
 
                 // Draw knob (White circle)
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -193,7 +194,7 @@ public class SliderElement {
                 // Label Text
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             label,
                             new Matrix3x2f(pose),
@@ -208,7 +209,7 @@ public class SliderElement {
                 // Value Text
                 var valueFont = MsdfFontManager.getFont("productsans-semibold", 5.5f);
                 if (valueFont != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             valueFont,
                             valueText,
                             new Matrix3x2f(pose),

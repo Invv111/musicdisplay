@@ -1,5 +1,6 @@
 package com.haloclient.client.gui.click;
 
+import com.haloclient.client.compat.GlGui;
 import com.google.gson.JsonObject;
 import com.haloclient.client.config.ConfigManager;
 import com.haloclient.client.gui.click.elements.SliderElement;
@@ -12,9 +13,9 @@ import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
+import com.haloclient.client.compat.ScreenRectangle;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 
 /**
@@ -92,7 +93,6 @@ public final class MusicDisplayOverlay {
     private static float dragOffsetY = 0.0f;
 
     private static ImageManager.CachedImage spotifyLogoImage;
-    private static NVGImageRenderer settingsIcon;
     private static final java.util.Map<String, ImageManager.CachedImage> artCache = new java.util.HashMap<>();
     private static final java.util.Map<String, Long> artLastModified = new java.util.HashMap<>();
     private static String lastTrackId = "";
@@ -276,13 +276,13 @@ public final class MusicDisplayOverlay {
         userScaleAnimation.run(dragging ? targetUserScale - 0.01f : targetUserScale);
         float totalScale = scale * userScaleAnimation.getValue();
         // Apply scale transform around the overlay center
-        var pose = new Matrix3x2f(graphics.pose());
+        var pose = GlGui.pose(graphics);
         pose.translate(centerX, centerY)
             .scale(totalScale, totalScale);
 
         float localX = -WIDTH / 2.0f;
         float localY = -currentHeight / 2.0f;
-        var parentScissor = graphics.scissorStack.peek();
+        ScreenRectangle parentScissor = null; // Minecraft itself never clips here
 
         int r = (backgroundColor >> 16) & 0xFF;
         int g = (backgroundColor >> 8) & 0xFF;
@@ -291,7 +291,7 @@ public final class MusicDisplayOverlay {
         int dynamicAlpha = (int) (maxAlpha * scale);
 
         if (backgroundType == BackgroundType.LIQUID_GLASS) {
-            graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                     HaloRenderPipelines.LIQUID_GLASS,
                     textureSetup,
                     pose,
@@ -303,7 +303,7 @@ public final class MusicDisplayOverlay {
                     parentScissor
             ));
         } else {
-            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_BLUR,
                     textureSetup,
                     pose,
@@ -342,7 +342,7 @@ public final class MusicDisplayOverlay {
         if (msdfTitleFont != null) {
             int titleAlpha = (int) (255 * drawScale);
             String trimmedTitle = trimToWidthMsdf(msdfTitleFont, title, textWidth, TITLE_SIZE);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     msdfTitleFont,
                     trimmedTitle,
                     pose,
@@ -372,7 +372,7 @@ public final class MusicDisplayOverlay {
                 artistMaxWidth = textWidth - timeWidth - 8.0f;
             }
             String trimmedArtist = trimToWidthMsdf(msdfArtistFont, artist, artistMaxWidth, ARTISTTEXT_SIZE);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     msdfArtistFont,
                     trimmedArtist,
                     pose,
@@ -401,7 +401,7 @@ public final class MusicDisplayOverlay {
             float timeX = textX + textWidth - timeWidth;
             float timeY = localY + 44.0f - PADDING - PROGRESS_HEIGHT - TIME_SIZE - 10.0f;
             
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     msdfArtistFont,
                     timeText,
                     pose,
@@ -425,7 +425,7 @@ public final class MusicDisplayOverlay {
         int bgAlpha = (int) (65 * drawScale);
 
         // Progress bar background
-        graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+        GlGui.submit(graphics, new RoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_RECT,
                 pose,
                 progressX, progressY, textWidth, PROGRESS_HEIGHT,
@@ -441,7 +441,7 @@ public final class MusicDisplayOverlay {
         int pB = progressColor & 0xFF;
         int fillAlpha = (int) (pA * drawScale);
 
-        graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+        GlGui.submit(graphics, new RoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_RECT,
                 pose,
                 progressX, progressY, filledWidth, PROGRESS_HEIGHT,
@@ -453,7 +453,7 @@ public final class MusicDisplayOverlay {
         // --- Album art / Spotify logo rendering (GPU pipeline — always crisp) ---
         
         // Background placeholder
-        graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+        GlGui.submit(graphics, new RoundedRectangleRenderState(
                 HaloRenderPipelines.ROUNDED_RECT,
                 pose,
                 localX + PADDING,
@@ -466,7 +466,7 @@ public final class MusicDisplayOverlay {
         ));
 
         if (currentAlbumArt != null) {
-            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+            GlGui.submit(graphics, new ImageRenderState(
                     HaloRenderPipelines.IMAGE,
                     currentAlbumArt.textureSetup(),
                     pose,
@@ -513,7 +513,7 @@ public final class MusicDisplayOverlay {
             }
 
             float quadSize = 16.0f;
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.SPINNER,
                     pose,
                     circleX - quadSize / 2f, circleY - quadSize / 2f, quadSize, quadSize,
@@ -527,7 +527,7 @@ public final class MusicDisplayOverlay {
             float iconSize = 19.0f;
             float iconX = localX + PADDING + (COVER_SIZE - iconSize) / 2.0f;
             float iconY = localY + PADDING + (COVER_SIZE - iconSize) / 2.0f;
-            graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+            GlGui.submit(graphics, new ImageRenderState(
                     HaloRenderPipelines.IMAGE,
                     spotifyLogoImage.textureSetup(),
                     pose,
@@ -563,7 +563,7 @@ public final class MusicDisplayOverlay {
             // 1. Speaker Icon (E)
             boolean speakerHovered = chatOpen && localMX >= 6.0f && localMX <= 17.0f && localMY >= 40.0f && localMY <= 58.0f;
             int speakerColor = speakerHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "E",
                     pose,
@@ -582,7 +582,7 @@ public final class MusicDisplayOverlay {
             float volPct = isConfigured ? (status.volumePercent() / 100.0f) : 0.5f;
 
             // Slider bg
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     pose,
                     sliderX, sliderY, sliderW, sliderH,
@@ -593,7 +593,7 @@ public final class MusicDisplayOverlay {
 
             // Slider fill
             float fillW = sliderW * volPct;
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     pose,
                     sliderX, sliderY, fillW, sliderH,
@@ -605,7 +605,7 @@ public final class MusicDisplayOverlay {
             // Slider knob
             boolean sliderHovered = chatOpen && localMX >= 18.0f && localMX <= 48.0f && localMY >= 40.0f && localMY <= 58.0f;
             float knobRadius = (sliderHovered || draggingVolume) ? 2.5f : 1.5f;
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     pose,
                     sliderX + fillW - knobRadius, sliderY + sliderH / 2.0f - knobRadius, knobRadius * 2.0f, knobRadius * 2.0f,
@@ -619,7 +619,7 @@ public final class MusicDisplayOverlay {
             
             boolean prevHovered = chatOpen && localMX >= 73.0f - 5 && localMX <= 87.0f- 5 && localMY >= 40.0f && localMY <= 58.0f;
             int prevColor = prevHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "H",
                     pose,
@@ -633,7 +633,7 @@ public final class MusicDisplayOverlay {
             boolean playHovered = chatOpen && localMX >= 88.0f- 5 && localMX <= 101.0f- 5 && localMY >= 40.0f && localMY <= 58.0f;
             int playColor = playHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255);
             String playChar = (isConfigured && status.isPlaying()) ? "A" : "B";
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     playChar,
                     pose,
@@ -646,7 +646,7 @@ public final class MusicDisplayOverlay {
 
             boolean nextHovered = chatOpen && localMX >= 102.0f- 5 && localMX <= 116.0f- 5 && localMY >= 40.0f && localMY <= 58.0f;
             int nextColor = nextHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255);
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "G",
                     pose,
@@ -661,7 +661,7 @@ public final class MusicDisplayOverlay {
             boolean loopHovered = chatOpen && localMX >= 134.0f && localMX <= 146.0f && localMY >= 40.0f && localMY <= 58.0f;
             boolean loopActive = isConfigured && status.repeatState() != null && !status.repeatState().equals("off");
             int loopColor = loopActive ? ARGB.color(controlAlpha, 29, 185, 84) : (loopHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255));
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "I",
                     pose,
@@ -675,7 +675,7 @@ public final class MusicDisplayOverlay {
             boolean shuffleHovered = chatOpen && localMX >= 147.0f && localMX <= 159.0f && localMY >= 40.0f && localMY <= 58.0f;
             boolean shuffleActive = isConfigured && status.shuffleState();
             int shuffleColor = shuffleActive ? ARGB.color(controlAlpha, 29, 185, 84) : (shuffleHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255));
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "C",
                     pose,
@@ -689,7 +689,7 @@ public final class MusicDisplayOverlay {
             boolean likeHovered = chatOpen && localMX >= 160.0f && localMX <= 172.0f && localMY >= 40.0f && localMY <= 58.0f;
             boolean likeActive = isConfigured && status.liked();
             int likeColor = likeActive ? ARGB.color(controlAlpha, 29, 185, 84) : (likeHovered ? ARGB.color(controlAlpha, 255, 255, 255) : ARGB.color((int)(controlAlpha * 0.7f), 255, 255, 255));
-            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+            GlGui.submit(graphics, new HaloFontRenderState(
                     fluidFont,
                     "D",
                     pose,
@@ -712,7 +712,7 @@ public final class MusicDisplayOverlay {
             float nextCenterX = nextX + WIDTH / 2.0f;
             float nextCenterY = nextY + nextHeight / 2.0f;
 
-            var nextPose = new Matrix3x2f(graphics.pose());
+            var nextPose = GlGui.pose(graphics);
             nextPose.translate(centerX, centerY)
                     .scale(totalScale, totalScale)
                     .translate(-centerX, -centerY)
@@ -723,7 +723,7 @@ public final class MusicDisplayOverlay {
             float nextLocalY = -nextHeight / 2.0f;
 
             if (backgroundType == BackgroundType.LIQUID_GLASS) {
-                graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                         HaloRenderPipelines.LIQUID_GLASS,
                         textureSetup,
                         nextPose,
@@ -735,7 +735,7 @@ public final class MusicDisplayOverlay {
                         parentScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         nextPose,
@@ -759,7 +759,7 @@ public final class MusicDisplayOverlay {
 
             ImageManager.CachedImage nextAlbumArt = getAlbumArt(nextTrack.artworkPath());
             if (nextAlbumArt != null) {
-                graphics.guiRenderState.submitGuiElement(new ImageRenderState(
+                GlGui.submit(graphics, new ImageRenderState(
                         HaloRenderPipelines.IMAGE,
                         nextAlbumArt.textureSetup(),
                         nextPose,
@@ -772,7 +772,7 @@ public final class MusicDisplayOverlay {
                         nextScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+                GlGui.submit(graphics, new RoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_RECT,
                         nextPose,
                         nextArtX, nextArtY, nextArtSize, nextArtSize,
@@ -786,7 +786,7 @@ public final class MusicDisplayOverlay {
             if (msdfArtistFont != null) {
                 String trimmedNext = trimToWidthMsdf(msdfArtistFont, nextText, 142.0f, 6.0f);
                 int textAlpha = (int) (((artistColor >> 24) & 0xFF) * scale);
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         msdfArtistFont,
                         trimmedNext,
                         nextPose,
@@ -805,7 +805,7 @@ public final class MusicDisplayOverlay {
             float screenCenterX = screenWidth / 2.0f;
             float screenCenterY = screenHeight / 2.0f;
 
-            var screenPose = new Matrix3x2f(graphics.pose());
+            var screenPose = GlGui.pose(graphics);
 
             float overlayCenterX = x + WIDTH / 2.0f;
             float overlayCenterY = y + getTotalHeight() / 2.0f;
@@ -816,7 +816,7 @@ public final class MusicDisplayOverlay {
             int horizLineCol = isSnappedY ? ARGB.color(180, 29, 185, 84) : ARGB.color(100, 255, 255, 255);
 
             // Vertical center line
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     screenCenterX - 0.5f, 0.0f, 1.0f, screenHeight,
@@ -826,7 +826,7 @@ public final class MusicDisplayOverlay {
             ));
 
             // Horizontal center line
-            graphics.guiRenderState.submitGuiElement(new RoundedRectangleRenderState(
+            GlGui.submit(graphics, new RoundedRectangleRenderState(
                     HaloRenderPipelines.ROUNDED_RECT,
                     screenPose,
                     0.0f, screenCenterY - 0.5f, screenWidth, 1.0f,
@@ -874,7 +874,7 @@ public final class MusicDisplayOverlay {
                        .translate(-brushBtnCenterX, -brushBtnCenterY);
 
             if (backgroundType == BackgroundType.LIQUID_GLASS) {
-                graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                         HaloRenderPipelines.LIQUID_GLASS,
                         textureSetup,
                         brushBtnPose,
@@ -886,7 +886,7 @@ public final class MusicDisplayOverlay {
                         parentScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         brushBtnPose,
@@ -903,7 +903,7 @@ public final class MusicDisplayOverlay {
                 float iconSize = 20.0f;
                 float brushW = fluidFont.getWidth("J", iconSize);
                 float brushH = fluidFont.getHeight(iconSize);
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         fluidFont,
                         "J",
                         brushBtnPose,
@@ -926,7 +926,7 @@ public final class MusicDisplayOverlay {
                            .translate(-settingsBtnCenterX, -settingsBtnCenterY);
 
             if (backgroundType == BackgroundType.LIQUID_GLASS) {
-                graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                         HaloRenderPipelines.LIQUID_GLASS,
                         textureSetup,
                         settingsBtnPose,
@@ -938,7 +938,7 @@ public final class MusicDisplayOverlay {
                         parentScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         settingsBtnPose,
@@ -955,7 +955,7 @@ public final class MusicDisplayOverlay {
                 float iconSize = 18.0f;
                 float cogW = fluidFont.getWidth("K", iconSize);
                 float cogH = fluidFont.getHeight(iconSize);
-                graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                GlGui.submit(graphics, new HaloFontRenderState(
                         fluidFont,
                         "K",
                         settingsBtnPose,
@@ -990,7 +990,7 @@ public final class MusicDisplayOverlay {
             int bgCol = ARGB.color((int) (bgA * popupScaleVal), bgR, bgG, bgB);
 
             if (backgroundType == BackgroundType.LIQUID_GLASS) {
-                graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                         HaloRenderPipelines.LIQUID_GLASS,
                         textureSetup,
                         popupPose,
@@ -1002,7 +1002,7 @@ public final class MusicDisplayOverlay {
                         parentScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         popupPose,
@@ -1049,7 +1049,7 @@ public final class MusicDisplayOverlay {
             int bgCol = ARGB.color((int) (bgA * settingsPopupScaleVal), bgR, bgG, bgB);
 
             if (backgroundType == BackgroundType.LIQUID_GLASS) {
-                graphics.guiRenderState.submitGuiElement(new BlurredLiquidGlassRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredLiquidGlassRoundedRectangleRenderState(
                         HaloRenderPipelines.LIQUID_GLASS,
                         textureSetup,
                         popupPose,
@@ -1061,7 +1061,7 @@ public final class MusicDisplayOverlay {
                         parentScissor
                 ));
             } else {
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         popupPose,
@@ -1257,25 +1257,12 @@ public final class MusicDisplayOverlay {
     private static void loadAssets() {
         if (spotifyLogoImage == null) {
             try {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "spotify-white-icon.png");
+                ResourceLocation id = ResourceLocation.tryBuild("halo", "spotify-white-icon.png");
                 spotifyLogoImage = ImageManager.fromIdentifier(id);
             } catch (Exception e) {
                 e.printStackTrace();
             }
         }
-
-        if (settingsIcon == null) {
-            try {
-                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "icons8-settings-20.png");
-                settingsIcon = new NVGImageRenderer(
-                        Minecraft.getInstance().getResourceManager().open(id)
-                );
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }
-
-
 
         // Load MSDF fonts for crisp text rendering
         if (msdfTitleFont == null) {

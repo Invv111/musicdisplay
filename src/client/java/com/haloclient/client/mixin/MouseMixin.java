@@ -1,15 +1,16 @@
 package com.haloclient.client.mixin;
 
 import com.haloclient.client.gui.click.ClickGUI;
-import com.haloclient.client.gui.click.MusicDisplayOverlay;
 import com.haloclient.client.gui.click.DetachedNextElement;
+import com.haloclient.client.gui.click.MusicDisplayOverlay;
+import com.mojang.blaze3d.Blaze3D;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.ChatScreen;
-import com.mojang.blaze3d.platform.Window;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -19,60 +20,62 @@ public abstract class MouseMixin {
 
     @Shadow @Final private Minecraft minecraft;
     @Shadow private int activeButton;
-    @Shadow private double accumulatedDX;
-    @Shadow private double accumulatedDY;
     @Shadow private double mousePressedTime;
+    @Shadow private double xpos;
+    @Shadow private double ypos;
 
-    @Shadow public abstract double getScaledXPos(Window window);
-    @Shadow public abstract double getScaledYPos(Window window);
-    @Shadow public static double getScaledXPos(Window window, double x) { return 0; }
-    @Shadow public static double getScaledYPos(Window window, double y) { return 0; }
+    @Unique
+    private boolean halo$active() {
+        return minecraft.screen instanceof ChatScreen || minecraft.screen instanceof ClickGUI;
+    }
+
+    @Unique
+    private double halo$scaledX(double x) {
+        return x * minecraft.getWindow().getGuiScaledWidth() / minecraft.getWindow().getScreenWidth();
+    }
+
+    @Unique
+    private double halo$scaledY(double y) {
+        return y * minecraft.getWindow().getGuiScaledHeight() / minecraft.getWindow().getScreenHeight();
+    }
 
     @Inject(method = "onPress", at = @At("HEAD"), cancellable = true)
     private void halo$onButton(long window, int button, int action, int modifiers, CallbackInfo ci) {
-        if (this.minecraft.screen instanceof ChatScreen || this.minecraft.screen instanceof ClickGUI) {
-            Window win = this.minecraft.getWindow();
-            double xm = this.getScaledXPos(win);
-            double ym = this.getScaledYPos(win);
-            if (action == 1) { // GLFW_PRESS
-                if (MusicDisplayOverlay.onMouseClicked(xm, ym, button) || DetachedNextElement.onMouseClicked(xm, ym, button)) {
-                    this.activeButton = button;
-                    this.mousePressedTime = com.mojang.blaze3d.Blaze3D.getTime();
-                    ci.cancel();
-                }
-            } else if (action == 0) { // GLFW_RELEASE
-                boolean releasedOverlay = MusicDisplayOverlay.onMouseReleased(xm, ym, button);
-                boolean releasedDetached = DetachedNextElement.onMouseReleased(xm, ym, button);
-                if (releasedOverlay || releasedDetached) {
-                    this.activeButton = -1;
-                    ci.cancel();
-                }
+        if (window != minecraft.getWindow().getWindow() || !halo$active()) return;
+        double x = halo$scaledX(xpos), y = halo$scaledY(ypos);
+        if (action == 1) { // GLFW_PRESS
+            if (MusicDisplayOverlay.onMouseClicked(x, y, button) || DetachedNextElement.onMouseClicked(x, y, button)) {
+                activeButton = button;
+                mousePressedTime = Blaze3D.getTime();
+                ci.cancel();
+            }
+        } else if (action == 0) { // GLFW_RELEASE
+            boolean overlay = MusicDisplayOverlay.onMouseReleased(x, y, button);
+            boolean detached = DetachedNextElement.onMouseReleased(x, y, button);
+            if (overlay || detached) {
+                activeButton = -1;
+                ci.cancel();
             }
         }
     }
 
-    @Inject(method = "handleAccumulatedMovement", at = @At("HEAD"))
-    private void halo$onMove(CallbackInfo ci) {
-        if ((this.minecraft.screen instanceof ChatScreen || this.minecraft.screen instanceof ClickGUI) && this.activeButton != -1) {
-            Window win = this.minecraft.getWindow();
-            double xm = this.getScaledXPos(win);
-            double ym = this.getScaledYPos(win);
-            double dx = getScaledXPos(win, this.accumulatedDX);
-            double dy = getScaledYPos(win, this.accumulatedDY);
-            boolean draggedOverlay = MusicDisplayOverlay.onMouseDragged(xm, ym, this.activeButton, dx, dy);
-            boolean draggedDetached = DetachedNextElement.onMouseDragged(xm, ym, this.activeButton, dx, dy);
-        }
+    @Inject(method = "onMove", at = @At("HEAD"))
+    private void halo$onMove(long window, double newX, double newY, CallbackInfo ci) {
+        if (window != minecraft.getWindow().getWindow() || activeButton == -1 || !halo$active()) return;
+        double x = halo$scaledX(newX), y = halo$scaledY(newY);
+        double dx = halo$scaledX(newX - xpos), dy = halo$scaledY(newY - ypos);
+        MusicDisplayOverlay.onMouseDragged(x, y, activeButton, dx, dy);
+        DetachedNextElement.onMouseDragged(x, y, activeButton, dx, dy);
     }
 
     @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-    private void halo$onScroll(long handle, double xoffset, double yoffset, CallbackInfo ci) {
-        if (this.minecraft.screen instanceof ChatScreen || this.minecraft.screen instanceof ClickGUI) {
-            Window win = this.minecraft.getWindow();
-            double xm = this.getScaledXPos(win);
-            double ym = this.getScaledYPos(win);
-            if (MusicDisplayOverlay.onMouseScrolled(xm, ym, xoffset, yoffset) || DetachedNextElement.onMouseScrolled(xm, ym, xoffset, yoffset)) {
-                ci.cancel();
-            }
+    private void halo$onScroll(long window, double horizontal, double vertical, CallbackInfo ci) {
+        if (window != minecraft.getWindow().getWindow() || !halo$active()) return;
+        double x = halo$scaledX(xpos), y = halo$scaledY(ypos);
+        if (MusicDisplayOverlay.onMouseScrolled(x, y, horizontal, vertical)
+                || DetachedNextElement.onMouseScrolled(x, y, horizontal, vertical)
+                || minecraft.screen instanceof ClickGUI gui && gui.onScroll(x, y, vertical)) {
+            ci.cancel();
         }
     }
 }

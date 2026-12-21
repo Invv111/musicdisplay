@@ -1,15 +1,16 @@
 package com.haloclient.client.gui.click.elements;
 
+import com.haloclient.client.compat.GlGui;
 import com.haloclient.client.gui.click.ClickGUI;
 import com.haloclient.client.gui.click.MusicDisplayOverlay;
 import com.haloclient.client.render.HaloRenderPipelines;
 import com.haloclient.client.render.font.HaloFontRenderState;
 import com.haloclient.client.render.font.MsdfFontManager;
 import com.haloclient.client.render.renderstates.BlurredRoundedRectangleRenderState;
-import net.minecraft.client.gui.navigation.ScreenRectangle;
-import net.minecraft.client.gui.render.TextureSetup;
+import com.haloclient.client.compat.ScreenRectangle;
+import com.haloclient.client.compat.TextureSetup;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.util.ARGB;
+import com.haloclient.client.compat.ARGB;
 import org.joml.Matrix3x2f;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +36,7 @@ public class GlassStyleComboBoxElement {
         if (extractPass) {
             if (graphics != null && pose != null && textureSetup != null) {
                 // Combobox background
-                graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                         HaloRenderPipelines.ROUNDED_BLUR,
                         textureSetup,
                         pose,
@@ -50,7 +51,7 @@ public class GlassStyleComboBoxElement {
                 // Label Text
                 var font = MsdfFontManager.getFont("productsans-semibold", 6f);
                 if (font != null) {
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             "Glass Style",
                             new Matrix3x2f(pose),
@@ -62,7 +63,7 @@ public class GlassStyleComboBoxElement {
                     ));
 
                     // Selected value text
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             font,
                             MusicDisplayOverlay.getBackgroundType().getName(),
                             new Matrix3x2f(pose),
@@ -90,7 +91,7 @@ public class GlassStyleComboBoxElement {
                     arrowPose.rotate((float) (Math.PI / 2.0 + (1.0 - progress) * Math.PI)); // closed=270° (down), open=90° (up)
                     arrowPose.translate(-arrowCenterX, -arrowCenterY);
 
-                    graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                    GlGui.submit(graphics, new HaloFontRenderState(
                             iconFont,
                             arrowChar,
                             arrowPose,
@@ -118,7 +119,7 @@ public class GlassStyleComboBoxElement {
                     ScreenRectangle dropdownScissor = scissor != null ? scissor.intersection(dropdownBounds) : dropdownBounds;
 
                     // List Background — uses the dropdown scissor
-                    graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                    GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                             HaloRenderPipelines.ROUNDED_BLUR,
                             textureSetup,
                             pose,
@@ -136,7 +137,7 @@ public class GlassStyleComboBoxElement {
                         boolean optHovered = ClickGUI.isHovered(mouseX, mouseY, styleRectX, optY, styleRectW, styleOptionH) && mouseY <= styleListY + styleAnimListH;
 
                         if (optHovered && gui.bgStyleComboOpen) {
-                            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                                     HaloRenderPipelines.ROUNDED_BLUR,
                                     textureSetup,
                                     pose,
@@ -151,7 +152,7 @@ public class GlassStyleComboBoxElement {
 
                         int col = (type == MusicDisplayOverlay.getBackgroundType()) ? ARGB.color(255, 255, 255, 255) : ARGB.color(255, 161, 161, 170);
                         if (type == MusicDisplayOverlay.getBackgroundType()) {
-                            graphics.guiRenderState.submitGuiElement(new BlurredRoundedRectangleRenderState(
+                            GlGui.submit(graphics, new BlurredRoundedRectangleRenderState(
                                     HaloRenderPipelines.ROUNDED_BLUR,
                                     textureSetup,
                                     pose,
@@ -166,7 +167,7 @@ public class GlassStyleComboBoxElement {
 
                         var itemFont = MsdfFontManager.getFont("productsans-semibold", 5.5f);
                         if (itemFont != null) {
-                            graphics.guiRenderState.submitGuiElement(new HaloFontRenderState(
+                            GlGui.submit(graphics, new HaloFontRenderState(
                                     itemFont,
                                     type.getName(),
                                     new Matrix3x2f(pose),
