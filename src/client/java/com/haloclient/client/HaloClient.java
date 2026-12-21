@@ -16,7 +16,7 @@ public class HaloClient implements ClientModInitializer {
     public static HaloClient INSTANCE;
     public ModuleManager moduleManager;
 
-    public static final net.minecraft.client.KeyMapping.Category HALO_CATEGORY = net.minecraft.client.KeyMapping.Category.register(net.minecraft.resources.Identifier.fromNamespaceAndPath("halo", "halo"));
+    public static final net.minecraft.client.KeyMapping.Category HALO_CATEGORY = net.minecraft.client.KeyMapping.Category.register(net.minecraft.resources.ResourceLocation.fromNamespaceAndPath("halo", "halo"));
 
     public static final net.minecraft.client.KeyMapping openClickGuiKey = new net.minecraft.client.KeyMapping(
             "key.halo.clickgui",

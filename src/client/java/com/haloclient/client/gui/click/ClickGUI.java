@@ -17,7 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
 import org.lwjgl.glfw.GLFW;
@@ -30,7 +30,7 @@ import com.haloclient.client.render.font.FontManager;
 import com.haloclient.client.render.font.HaloFontRenderState;
 import com.haloclient.client.render.font.MsdfFont;
 import com.haloclient.client.render.font.MsdfFontManager;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 import java.awt.Color;
 import java.util.Map;
 
@@ -2090,7 +2090,7 @@ public class ClickGUI extends Screen {
     private static void loadAssets() {
         if (spotifyLogo == null) {
             try {
-                Identifier id = Identifier.fromNamespaceAndPath("halo", "spotify-white-icon.png");
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "spotify-white-icon.png");
                 spotifyLogo = new NVGImageRenderer(
                         Minecraft.getInstance().getResourceManager().open(id)
                 );
@@ -2101,7 +2101,7 @@ public class ClickGUI extends Screen {
         }
         if (spotifyLogoImage == null) {
             try {
-                Identifier id = Identifier.fromNamespaceAndPath("halo", "spotify-white-icon.png");
+                ResourceLocation id = ResourceLocation.fromNamespaceAndPath("halo", "spotify-white-icon.png");
                 spotifyLogoImage = ImageManager.fromIdentifier(id);
             } catch (Exception e) {
                 System.err.println("[ClickGUI] Failed to load spotifyLogoImage: " + e.getMessage());

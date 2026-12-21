@@ -5,13 +5,12 @@ import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
-import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.resources.Identifier;
-import org.joml.Matrix3x2fc;
+import net.minecraft.resources.ResourceLocation;
+import org.joml.Matrix3x2f;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.stb.STBTTFontinfo;
 import org.lwjgl.stb.STBTTPackedchar;
@@ -68,18 +67,13 @@ public class HaloFont {
         var encoder = RenderSystem.getDevice().createCommandEncoder();
         encoder.writeToTexture(texture, bitmap, NativeImage.Format.LUMINANCE, 0, 0, 0, 0, width, height);
 
-        GpuSampler sampler = RenderSystem.getDevice().createSampler(
-            com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-            com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE,
-            com.mojang.blaze3d.textures.FilterMode.LINEAR,
-            com.mojang.blaze3d.textures.FilterMode.LINEAR,
-            1, java.util.OptionalDouble.empty()
-        );
-
-        this.textureSetup = TextureSetup.singleTexture(view, sampler);
+        // 1.21.10 has no sampler objects: filtering and wrapping are set on the texture
+        texture.setAddressMode(com.mojang.blaze3d.textures.AddressMode.CLAMP_TO_EDGE);
+        texture.setTextureFilter(com.mojang.blaze3d.textures.FilterMode.LINEAR, false);
+        this.textureSetup = TextureSetup.singleTexture(view);
     }
 
-    public void drawString(VertexConsumer buffer, HaloVertexConsumer hv, Matrix3x2fc pose, String text, float x, float y, int color) {
+    public void drawString(VertexConsumer buffer, HaloVertexConsumer hv, Matrix3x2f pose, String text, float x, float y, int color) {
         float currentX = x;
 
         for (char c : text.toCharArray()) {
@@ -108,7 +102,7 @@ public class HaloFont {
         }
     }
 
-    private void addVertex(VertexConsumer v, HaloVertexConsumer hv, Matrix3x2fc pose, float vx, float vy, float u, float vCoord, int color) {
+    private void addVertex(VertexConsumer v, HaloVertexConsumer hv, Matrix3x2f pose, float vx, float vy, float u, float vCoord, int color) {
         v.addVertexWith2DPose(pose, vx, vy).setColor(color).setUv(u, vCoord);
         hv.setCustomData(0, 0, 0, 0); // No special rect params
         hv.setColor2(0);

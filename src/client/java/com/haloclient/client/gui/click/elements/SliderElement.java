@@ -10,7 +10,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.ARGB;
 import org.joml.Matrix3x2f;
-import org.jspecify.annotations.Nullable;
+import org.jetbrains.annotations.Nullable;
 
 public class SliderElement {
 

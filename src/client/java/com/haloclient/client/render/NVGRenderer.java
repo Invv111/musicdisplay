@@ -11,8 +11,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static com.haloclient.client.render.Constants.mc;
-import java.util.ArrayList;
-import java.util.List;
 import static org.lwjgl.nanovg.NanoVG.*;
 import static org.lwjgl.nanovg.NanoVGGL3.*;
 
