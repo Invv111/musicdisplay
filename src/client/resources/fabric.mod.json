@@ -10,7 +10,7 @@
 	"contact": {
 		"homepage": "https://kamshi.dev"
 	},
-	"license": "CC0-1.0",
+	"license": "GPL-3.0-only",
 	"icon": "assets/halo/icon.png",
 	"environment": "*",
 	"entrypoints": {
