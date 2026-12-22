@@ -47,3 +47,7 @@ dependencies {
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
 base.archivesName = 'musicdisplay'
+
+tasks.named('jar') {
+	from(file('../LICENSE')) { rename { 'LICENSE_musicdisplay' } }
+}

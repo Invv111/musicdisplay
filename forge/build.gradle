@@ -62,3 +62,7 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 base.archivesName = 'musicdisplay'
 
 jar.manifest.attributes 'MixinConfigs': 'halo.client.mixins.json'
+
+tasks.named('jar') {
+	from(file('../LICENSE')) { rename { 'LICENSE_musicdisplay' } }
+}
