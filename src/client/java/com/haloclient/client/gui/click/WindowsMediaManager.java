@@ -129,8 +129,7 @@ public final class WindowsMediaManager {
         killStaleBridges();
 
         // Always extract fresh on startup to ensure latest version
-        try (InputStream is = WindowsMediaManager.class.getClassLoader()
-                .getResourceAsStream("assets/halo/SMTCBridge.exe")) {
+        try (InputStream is = WindowsMediaManager.class.getResourceAsStream("/assets/halo/SMTCBridge.exe")) {
             if (is == null) {
                 throw new IOException("SMTCBridge.exe not found in mod resources");
             }

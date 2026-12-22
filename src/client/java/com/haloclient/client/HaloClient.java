@@ -1,76 +1,83 @@
 package com.haloclient.client;
 
+import com.haloclient.client.compat.GlGui;
 import com.haloclient.client.config.ConfigManager;
-import com.haloclient.client.util.FrameClock;
-import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
-import net.minecraft.client.gui.GuiGraphics;
-
+import com.haloclient.client.gui.click.ClickGUI;
+import com.haloclient.client.gui.click.HttpNotificationManager;
+import com.haloclient.client.gui.click.MusicDisplayOverlay;
+import com.haloclient.client.gui.click.SpotifyManager;
+import com.haloclient.client.gui.click.WindowsMediaManager;
+import com.haloclient.client.module.Module;
 import com.haloclient.client.module.ModuleManager;
+import com.haloclient.client.util.FrameClock;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import org.lwjgl.glfw.GLFW;
 
-public class HaloClient implements ClientModInitializer {
+/** The part of the mod that is the same on Fabric, Forge and NeoForge. Each loader has its own small entry class. */
+public final class HaloClient {
 
-    
+    public static final String MOD_ID = "musicdisplay";
+    public static final KeyMapping OPEN_MENU = new KeyMapping("key.halo.clickgui", GLFW.GLFW_KEY_RIGHT_SHIFT, "key.category.halo.halo");
+
+    /** Null until {@link #init}. */
     public static HaloClient INSTANCE;
-    public ModuleManager moduleManager;
 
-    public static final String HALO_CATEGORY = "key.category.halo.halo";
+    /** Without the Minecraft part: "2.7.0+1.21.4" is "2.7.0". */
+    public final String version;
+    private final ModuleManager moduleManager = new ModuleManager();
 
-    public static final net.minecraft.client.KeyMapping openClickGuiKey = new net.minecraft.client.KeyMapping(
-            "key.halo.clickgui",
-            org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT_SHIFT,
-            HALO_CATEGORY
-    );
+    private HaloClient(String version) {
+        this.version = version.contains("+") ? version.substring(0, version.indexOf('+')) : version;
+    }
 
-    @Override
-    public void onInitializeClient() {
-        INSTANCE = this;
-        // registers the category too: 1.21.6-1.21.8 crash in the Controls screen on an unknown category
-        net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.registerKeyBinding(openClickGuiKey);
-        moduleManager = new ModuleManager();
-        ConfigManager.load(moduleManager);
-        com.haloclient.client.gui.click.SpotifyManager.getInstance().load();
-        com.haloclient.client.gui.click.SpotifyManager.getInstance().startPolling();
+    public static void init(String version) {
+        HaloClient client = new HaloClient(version);
+        INSTANCE = client;
+        ConfigManager.load(client.moduleManager);
+        SpotifyManager.getInstance().load();
+        SpotifyManager.getInstance().startPolling();
         // The Windows media bridge only runs while "Windows" is the selected music source
-        com.haloclient.client.gui.click.WindowsMediaManager.getInstance()
-                .syncWithSource(com.haloclient.client.gui.click.MusicDisplayOverlay.getMusicSource());
+        WindowsMediaManager.getInstance().syncWithSource(MusicDisplayOverlay.getMusicSource());
+    }
 
-        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(client -> {
-            ConfigManager.tick(moduleManager);
-            while (openClickGuiKey.consumeClick()) {
-                if (client.screen == null) {
-                    client.setScreen(new com.haloclient.client.gui.click.ClickGUI());
-                }
+    /** At the end of every client tick. */
+    public static void tick(Minecraft mc) {
+        if (INSTANCE == null) return;
+        ConfigManager.tick(INSTANCE.moduleManager);
+        while (OPEN_MENU.consumeClick()) {
+            if (mc.screen == null) {
+                mc.setScreen(new ClickGUI());
             }
-        });
+        }
+    }
 
-        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
-            try {
-                ConfigManager.save(moduleManager);
-            } catch (Throwable ignored) {}
-            try {
-                com.haloclient.client.gui.click.SpotifyManager.getInstance().cleanOldArtworkCache();
-            } catch (Throwable ignored) {}
-            try {
-                com.haloclient.client.gui.click.WindowsMediaManager.getInstance().stop();
-            } catch (Throwable ignored) {}
-        });
+    public static void stopping() {
+        if (INSTANCE == null) return;
+        try {
+            ConfigManager.save(INSTANCE.moduleManager);
+        } catch (Throwable ignored) {}
+        try {
+            SpotifyManager.getInstance().cleanOldArtworkCache();
+        } catch (Throwable ignored) {}
+        try {
+            WindowsMediaManager.getInstance().stop();
+        } catch (Throwable ignored) {}
     }
 
     public ModuleManager getModuleManager() {
         return moduleManager;
     }
 
-    public static void renderModules(GuiGraphics graphics) {
+    /** After Minecraft drew its own HUD. */
+    public static void renderHud() {
+        Minecraft mc = Minecraft.getInstance();
+        if (INSTANCE == null || mc.options.hideGui) return;
+        GuiGraphics graphics = new GuiGraphics(mc, mc.renderBuffers().bufferSource());
         FrameClock.update();
-
-        if (INSTANCE != null && INSTANCE.moduleManager != null) {
-            INSTANCE.moduleManager.getModules().stream()
-                    .filter(com.haloclient.client.module.Module::isEnabled)
-                    .forEach(m -> m.onRender(graphics));
-        }
-
-        com.haloclient.client.gui.click.HttpNotificationManager.render(graphics);
-        com.haloclient.client.compat.GlGui.flush(graphics);
+        INSTANCE.moduleManager.getModules().stream().filter(Module::isEnabled).forEach(m -> m.onRender(graphics));
+        HttpNotificationManager.render(graphics);
+        GlGui.flush(graphics);
     }
 }

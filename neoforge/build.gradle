@@ -1,0 +1,49 @@
+plugins {
+	id 'net.neoforged.moddev' version '2.0.151'
+}
+
+version = project.mod_version
+group = 'com.haloclient'
+
+repositories {
+	maven { url = 'https://jitpack.io' }
+	mavenCentral()
+}
+
+// the mod itself is shared with the Fabric build
+sourceSets.main {
+	java.srcDir '../src/client/java'
+	resources.srcDir '../src/client/resources'
+}
+
+tasks.withType(ProcessResources).configureEach {
+	inputs.property 'version', project.version
+	filesMatching('META-INF/*.toml') {
+		expand 'version': inputs.properties.version
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 21
+}
+
+neoForge {
+	enable {
+		version = '21.1.268'
+		disableRecompilation = true
+	}
+	mods {
+		musicdisplay { sourceSet sourceSets.main }
+	}
+}
+
+dependencies {
+	implementation 'com.github.LabyStudio:java-spotify-api:1.6.0'
+	jarJar 'com.github.LabyStudio:java-spotify-api:[1.6.0,2.0.0)'
+}
+
+// the plugin asks for a JDK of exactly 21 / 17; the newest one with options.release gives the same class files
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+base.archivesName = 'musicdisplay'

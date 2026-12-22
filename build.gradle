@@ -36,6 +36,12 @@ loom {
 
 }
 
+// the Forge and NeoForge builds (forge/, neoforge/) use src/client/java and src/client/resources too
+sourceSets.client {
+	java.srcDir 'src/client/fabric'
+	resources.srcDir 'src/client/fabric-resources'
+}
+
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"

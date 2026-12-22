@@ -2,8 +2,6 @@ package com.haloclient.client.render.renderstates;
 
 import com.haloclient.client.compat.RenderPipeline;
 import com.haloclient.client.compat.VertexConsumer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import com.haloclient.client.compat.ScreenRectangle;
 import com.haloclient.client.compat.TextureSetup;
 import com.haloclient.client.compat.GuiElementRenderState;
@@ -22,7 +20,6 @@ import org.jetbrains.annotations.Nullable;
  * Współpracuje z ImageManager do ładowania tekstur
  * i shaderem halo:core/image do renderowania.
  */
-@Environment(EnvType.CLIENT)
 public record ImageRenderState(
     RenderPipeline pipeline,
     TextureSetup textureSetup,

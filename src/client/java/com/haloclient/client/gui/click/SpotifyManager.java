@@ -66,19 +66,27 @@ public final class SpotifyManager {
     private volatile NextTrack nextTrack = NextTrack.EMPTY;
 
     // Local process Spotify API fallback
-    private SpotifyAPI localSpotifyAPI;
+    private volatile SpotifyAPI localSpotifyAPI;
     private String lastLocalTrackId = "";
     private String lastPolledTrackId = "";
     private boolean lastPolledTrackLiked = false;
 
 
+    /**
+     * Started on its own thread: the library asks Windows for the current track and waits for the answer. On the
+     * render thread that wait never ends once the game window exists (NeoForge and Forge start mods that late).
+     */
     private SpotifyManager() {
-        try {
-            localSpotifyAPI = SpotifyAPIFactory.createInitialized();
-            System.out.println("[Halo/Spotify] Local Spotify API initialized successfully.");
-        } catch (Throwable t) {
-            System.err.println("[Halo/Spotify] Failed to initialize local Spotify API (os not supported or library missing): " + t.getMessage());
-        }
+        Thread thread = new Thread(() -> {
+            try {
+                localSpotifyAPI = SpotifyAPIFactory.createInitialized();
+                System.out.println("[Halo/Spotify] Local Spotify API initialized successfully.");
+            } catch (Throwable t) {
+                System.err.println("[Halo/Spotify] Failed to initialize local Spotify API (os not supported or library missing): " + t.getMessage());
+            }
+        }, "Halo Spotify Setup");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     public void cleanOldArtworkCache() {

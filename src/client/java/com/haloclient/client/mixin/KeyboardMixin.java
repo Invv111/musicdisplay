@@ -30,7 +30,7 @@ public class KeyboardMixin {
         }
 
         if (action != GLFW.GLFW_PRESS) return;
-        if (mc.screen != null) return;
+        if (mc.screen != null || HaloClient.INSTANCE == null) return;
 
         HaloClient.INSTANCE.getModuleManager().getModules().forEach(module -> {
             if (module.getKey() == key) {

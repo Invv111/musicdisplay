@@ -15,12 +15,12 @@
 	"environment": "*",
 	"entrypoints": {
 		"client": [
-			"com.haloclient.client.HaloClient"
+			"com.haloclient.client.fabric.MusicDisplayFabric"
 		]
 	},
 	"mixins": [
-		"halo.client.mixins.json"
-
+		"halo.client.mixins.json",
+		"halo.fabric.mixins.json"
 	],
 	"depends": {
 		"fabricloader": ">=0.15.0",

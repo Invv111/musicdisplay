@@ -2,8 +2,6 @@ package com.haloclient.client.render.renderstates;
 
 import com.haloclient.client.compat.RenderPipeline;
 import com.haloclient.client.compat.VertexConsumer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import com.haloclient.client.compat.ScreenRectangle;
 import com.haloclient.client.compat.TextureSetup;
 import com.haloclient.client.compat.GuiElementRenderState;
@@ -13,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Wariant RoundedRectangle, który używa shaderu liquid glass (rozmycie z efektami szklanymi).
  */
-@Environment(EnvType.CLIENT)
 public record BlurredLiquidGlassRoundedRectangleRenderState(
     RenderPipeline pipeline,
     TextureSetup textureSetup,

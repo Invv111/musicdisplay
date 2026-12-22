@@ -2,8 +2,6 @@ package com.haloclient.client.render.renderstates;
 
 import com.haloclient.client.compat.RenderPipeline;
 import com.haloclient.client.compat.VertexConsumer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import com.haloclient.client.compat.ScreenRectangle;
 import com.haloclient.client.compat.TextureSetup;
 import com.haloclient.client.compat.GuiElementRenderState;
@@ -14,7 +12,6 @@ import org.jetbrains.annotations.Nullable;
  * Wariant RoundedRectangle, który zamiast koloru używa tekstury z przechwyconym tłem
  * i w shaderze wykonuje gaussian blur. shadowProps.x niesie blurStrength, shadowProps.y bloom.
  */
-@Environment(EnvType.CLIENT)
 public record BlurredRoundedRectangleRenderState(
     RenderPipeline pipeline,
     TextureSetup textureSetup,

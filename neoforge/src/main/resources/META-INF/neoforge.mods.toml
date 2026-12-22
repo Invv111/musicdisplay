@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "GPL-3.0-only"
+
+[[mods]]
+modId = "musicdisplay"
+version = "${version}"
+displayName = "Music Display"
+displayURL = "https://modrinth.com/mod/musicdisplay"
+logoFile = "assets/halo/icon.png"
+authors = "kamshi"
+description = "Shows the song that is playing and lets you control it, for Spotify or any Windows media player."
+
+[[mixins]]
+config = "halo.client.mixins.json"
+
+[[dependencies.musicdisplay]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.musicdisplay]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "CLIENT"

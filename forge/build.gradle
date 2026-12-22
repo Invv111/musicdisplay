@@ -1,0 +1,64 @@
+plugins {
+	id 'net.neoforged.moddev.legacyforge' version '2.0.151'
+}
+
+version = project.mod_version
+group = 'com.haloclient'
+
+repositories {
+	maven { url = 'https://jitpack.io' }
+	mavenCentral()
+}
+
+// the mod itself is shared with the Fabric build
+sourceSets.main {
+	java.srcDir '../src/client/java'
+	resources.srcDir '../src/client/resources'
+}
+
+tasks.withType(ProcessResources).configureEach {
+	inputs.property 'version', project.version
+	filesMatching('META-INF/*.toml') {
+		expand 'version': inputs.properties.version
+	}
+}
+
+// Forge 1.20.1 runs with other names than Mojang's, so the mixins need their reference map
+processResources {
+	filesMatching('halo.client.mixins.json') {
+		filter { it.replace('"required": true,', '"required": true, "refmap": "halo.refmap.json",') }
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.encoding = 'UTF-8'
+	options.release = 17
+}
+
+legacyForge {
+	enable {
+		forgeVersion = '1.20.1-47.4.32'
+		disableRecompilation = true
+	}
+	mods {
+		musicdisplay { sourceSet sourceSets.main }
+	}
+}
+
+mixin {
+	add sourceSets.main, 'halo.refmap.json'
+	config 'halo.client.mixins.json'
+}
+
+dependencies {
+	annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
+	implementation 'com.github.LabyStudio:java-spotify-api:1.6.0'
+	jarJar 'com.github.LabyStudio:java-spotify-api:[1.6.0,2.0.0)'
+}
+
+// the plugin asks for a JDK of exactly 21 / 17; the newest one with options.release gives the same class files
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+base.archivesName = 'musicdisplay'
+
+jar.manifest.attributes 'MixinConfigs': 'halo.client.mixins.json'

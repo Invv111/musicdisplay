@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "GPL-3.0-only"
+
+clientSideOnly = true
+
+[[mods]]
+modId = "musicdisplay"
+displayTest = "IGNORE_ALL_VERSION"
+version = "${version}"
+displayName = "Music Display"
+displayURL = "https://modrinth.com/mod/musicdisplay"
+logoFile = "assets/halo/icon.png"
+authors = "kamshi"
+description = "Shows the song that is playing and lets you control it, for Spotify or any Windows media player."
+
+[[dependencies.musicdisplay]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.musicdisplay]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1]"
+ordering = "NONE"
+side = "CLIENT"
